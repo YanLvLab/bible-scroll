@@ -1,0 +1,162 @@
+{
+  "site_title": "圣经画卷",
+  "source": "X @GenRyoma #Catholic",
+  "episodes": [
+    {
+      "id": "ep01",
+      "story_order": 1,
+      "title": "《圣经》的经典故事：创世七日",
+      "post_url": "https://x.com/GenRyoma/status/2130303327988855033",
+      "posted_at": "2026-12-08T22:07:47+08:00",
+      "cover": "pages/ep01/cover.webp",
+      "pages": [
+        "pages/ep01/01.jpg",
+        "pages/ep01/02.jpg",
+        "pages/ep01/03.jpg",
+        "pages/ep01/04.jpg"
+      ],
+      "page_sizes": [
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          1086,
+          1448
+        ],
+        [
+          1087,
+          1447
+        ]
+      ]
+    },
+    {
+      "id": "ep02",
+      "story_order": 2,
+      "title": "创世纪2：人与乐园",
+      "post_url": "https://x.com/GenRyoma/status/2130312778389029235",
+      "posted_at": "2026-12-08T22:45:20+08:00",
+      "cover": "pages/ep02/cover.webp",
+      "pages": [
+        "pages/ep02/01.jpg",
+        "pages/ep02/02.jpg",
+        "pages/ep02/03.jpg",
+        "pages/ep02/04.jpg",
+        "pages/ep02/05.jpg",
+        "pages/ep02/06.jpg",
+        "pages/ep02/07.jpg",
+        "pages/ep02/08.jpg",
+        "pages/ep02/09.jpg",
+        "pages/ep02/10.jpg",
+        "pages/ep02/11.jpg"
+      ],
+      "page_sizes": [
+        [
+          1199,
+          1312
+        ],
+        [
+          1024,
+          1536
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          1024,
+          1535
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ]
+      ]
+    },
+    {
+      "id": "ep03",
+      "story_order": 3,
+      "title": "人类历史上“第一宗”谋杀案：加音杀亚伯尔",
+      "post_url": "https://x.com/GenRyoma/status/2130636880899395783",
+      "posted_at": "2026-12-09T20:13:12+08:00",
+      "cover": "pages/ep03/cover.webp",
+      "pages": [
+        "pages/ep03/01.jpg",
+        "pages/ep03/02.jpg",
+        "pages/ep03/03.jpg",
+        "pages/ep03/04.jpg",
+        "pages/ep03/05.jpg",
+        "pages/ep03/06.jpg",
+        "pages/ep03/07.jpg",
+        "pages/ep03/08.jpg",
+        "pages/ep03/09.jpg"
+      ],
+      "page_sizes": [
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ]
+      ]
+    }
+  ]
+}
