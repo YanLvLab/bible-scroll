@@ -254,6 +254,90 @@
           1672
         ]
       ]
+    },
+    {
+      "id": "ep05",
+      "story_order": 5,
+      "title": "巴贝尔塔",
+      "post_url": "https://x.com/GenRyoma/status/2131774116130951396",
+      "posted_at": "2026-12-12T23:32:10+08:00",
+      "cover": "pages/ep05/cover.webp",
+      "pages": [
+        "pages/ep05/01.jpg",
+        "pages/ep05/02.jpg",
+        "pages/ep05/03.jpg",
+        "pages/ep05/04.jpg",
+        "pages/ep05/05.jpg"
+      ],
+      "page_sizes": [
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ],
+        [
+          941,
+          1672
+        ]
+      ]
+    },
+    {
+      "id": "ep06",
+      "story_order": 6,
+      "title": "亚巴郎从命献子",
+      "post_url": "https://x.com/GenRyoma/status/2133148109190611386",
+      "posted_at": "2026-12-16T18:31:55+08:00",
+      "cover": "pages/ep06/cover.webp",
+      "pages": [
+        "pages/ep06/01.jpg",
+        "pages/ep06/02.jpg",
+        "pages/ep06/03.jpg",
+        "pages/ep06/04.jpg",
+        "pages/ep06/05.jpg",
+        "pages/ep06/06.jpg",
+        "pages/ep06/07.jpg"
+      ],
+      "page_sizes": [
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ]
+      ]
     }
   ]
 }
