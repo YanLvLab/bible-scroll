@@ -1,0 +1,537 @@
+{
+  "version": 1,
+  "mapping_basis": "漫画页脚经文出处；第1话按创世各日的画面内容对应，末页注明创1:1–2:4。部分漫画封面非叙事页，仅在伴读列表展示。",
+  "scenes": [
+    {
+      "episode": "ep01",
+      "book": 1,
+      "chapter": 1,
+      "from": 1,
+      "to": 8,
+      "image": "pages/ep01/01.jpg",
+      "page": 1
+    },
+    {
+      "episode": "ep01",
+      "book": 1,
+      "chapter": 1,
+      "from": 9,
+      "to": 19,
+      "image": "pages/ep01/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep01",
+      "book": 1,
+      "chapter": 1,
+      "from": 20,
+      "to": 31,
+      "image": "pages/ep01/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep01",
+      "book": 1,
+      "chapter": 2,
+      "from": 1,
+      "to": 4,
+      "image": "pages/ep01/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 2,
+      "from": 4,
+      "to": 7,
+      "image": "pages/ep02/01.jpg",
+      "page": 1
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 2,
+      "from": 8,
+      "to": 17,
+      "image": "pages/ep02/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 2,
+      "from": 18,
+      "to": 25,
+      "image": "pages/ep02/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 1,
+      "to": 3,
+      "image": "pages/ep02/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 4,
+      "to": 6,
+      "image": "pages/ep02/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 6,
+      "to": 8,
+      "image": "pages/ep02/06.jpg",
+      "page": 6
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 8,
+      "to": 10,
+      "image": "pages/ep02/07.jpg",
+      "page": 7
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 11,
+      "to": 13,
+      "image": "pages/ep02/08.jpg",
+      "page": 8
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 14,
+      "to": 15,
+      "image": "pages/ep02/09.jpg",
+      "page": 9
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 16,
+      "to": 19,
+      "image": "pages/ep02/10.jpg",
+      "page": 10
+    },
+    {
+      "episode": "ep02",
+      "book": 1,
+      "chapter": 3,
+      "from": 20,
+      "to": 24,
+      "image": "pages/ep02/11.jpg",
+      "page": 11
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 1,
+      "to": 2,
+      "image": "pages/ep03/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 3,
+      "to": 5,
+      "image": "pages/ep03/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 6,
+      "to": 7,
+      "image": "pages/ep03/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 8,
+      "to": 8,
+      "image": "pages/ep03/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 9,
+      "to": 10,
+      "image": "pages/ep03/06.jpg",
+      "page": 6
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 11,
+      "to": 12,
+      "image": "pages/ep03/07.jpg",
+      "page": 7
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 13,
+      "to": 14,
+      "image": "pages/ep03/08.jpg",
+      "page": 8
+    },
+    {
+      "episode": "ep03",
+      "book": 1,
+      "chapter": 4,
+      "from": 15,
+      "to": 16,
+      "image": "pages/ep03/09.jpg",
+      "page": 9
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 1,
+      "to": 4,
+      "image": "pages/ep04/01.jpg",
+      "page": 1
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 5,
+      "to": 8,
+      "image": "pages/ep04/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 9,
+      "to": 12,
+      "image": "pages/ep04/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 13,
+      "to": 13,
+      "image": "pages/ep04/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 14,
+      "to": 16,
+      "image": "pages/ep04/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 6,
+      "from": 17,
+      "to": 22,
+      "image": "pages/ep04/06.jpg",
+      "page": 6
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 7,
+      "from": 1,
+      "to": 5,
+      "image": "pages/ep04/07.jpg",
+      "page": 7
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 7,
+      "from": 6,
+      "to": 9,
+      "image": "pages/ep04/08.jpg",
+      "page": 8
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 7,
+      "from": 10,
+      "to": 16,
+      "image": "pages/ep04/09.jpg",
+      "page": 9
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 7,
+      "from": 17,
+      "to": 24,
+      "image": "pages/ep04/10.jpg",
+      "page": 10
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 8,
+      "from": 1,
+      "to": 5,
+      "image": "pages/ep04/11.jpg",
+      "page": 11
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 8,
+      "from": 6,
+      "to": 12,
+      "image": "pages/ep04/12.jpg",
+      "page": 12
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 8,
+      "from": 13,
+      "to": 19,
+      "image": "pages/ep04/13.jpg",
+      "page": 13
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 8,
+      "from": 20,
+      "to": 22,
+      "image": "pages/ep04/14.jpg",
+      "page": 14
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 9,
+      "from": 1,
+      "to": 7,
+      "image": "pages/ep04/15.jpg",
+      "page": 15
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 9,
+      "from": 8,
+      "to": 11,
+      "image": "pages/ep04/16.jpg",
+      "page": 16
+    },
+    {
+      "episode": "ep04",
+      "book": 1,
+      "chapter": 9,
+      "from": 12,
+      "to": 17,
+      "image": "pages/ep04/17.jpg",
+      "page": 17
+    },
+    {
+      "episode": "ep05",
+      "book": 1,
+      "chapter": 11,
+      "from": 1,
+      "to": 3,
+      "image": "pages/ep05/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep05",
+      "book": 1,
+      "chapter": 11,
+      "from": 4,
+      "to": 5,
+      "image": "pages/ep05/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep05",
+      "book": 1,
+      "chapter": 11,
+      "from": 6,
+      "to": 7,
+      "image": "pages/ep05/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep05",
+      "book": 1,
+      "chapter": 11,
+      "from": 8,
+      "to": 9,
+      "image": "pages/ep05/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 1,
+      "to": 2,
+      "image": "pages/ep06/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 3,
+      "to": 5,
+      "image": "pages/ep06/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 6,
+      "to": 8,
+      "image": "pages/ep06/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 9,
+      "to": 12,
+      "image": "pages/ep06/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 13,
+      "to": 14,
+      "image": "pages/ep06/06.jpg",
+      "page": 6
+    },
+    {
+      "episode": "ep06",
+      "book": 1,
+      "chapter": 22,
+      "from": 15,
+      "to": 19,
+      "image": "pages/ep06/07.jpg",
+      "page": 7
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 1,
+      "to": 9,
+      "image": "pages/ep07/02.jpg",
+      "page": 2
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 10,
+      "to": 14,
+      "image": "pages/ep07/03.jpg",
+      "page": 3
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 15,
+      "to": 18,
+      "image": "pages/ep07/04.jpg",
+      "page": 4
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 19,
+      "to": 21,
+      "image": "pages/ep07/05.jpg",
+      "page": 5
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 22,
+      "to": 27,
+      "image": "pages/ep07/06.jpg",
+      "page": 6
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 28,
+      "to": 49,
+      "image": "pages/ep07/07.jpg",
+      "page": 7
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 50,
+      "to": 58,
+      "image": "pages/ep07/08.jpg",
+      "page": 8
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 59,
+      "to": 65,
+      "image": "pages/ep07/09.jpg",
+      "page": 9
+    },
+    {
+      "episode": "ep07",
+      "book": 1,
+      "chapter": 24,
+      "from": 65,
+      "to": 67,
+      "image": "pages/ep07/10.jpg",
+      "page": 10
+    }
+  ]
+}

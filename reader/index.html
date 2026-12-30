@@ -10,19 +10,25 @@
 <div id="layout">
 <aside id="sidebar" aria-label="导航">
 <div class="side-intro"><span class="eyebrow">LIBRARY / 圣经</span><h2>书卷目录</h2><p id="edition">思高圣经 · 简体中文</p></div>
-<div class="tabs"><button data-tab="books" class="active">书卷</button><button data-tab="outline">原目录</button><button data-tab="marks">书签</button></div>
+<div class="tabs"><button data-tab="books" class="active">书卷</button><button data-tab="outline">原目录</button><button data-tab="marks">书签</button><button data-tab="notes">笔记</button></div>
 <label class="search"><span>⌕</span><input id="query" placeholder="检索经文、书卷" autocomplete="off" aria-label="检索经文、书卷"></label>
 <div id="navigation"></div><div class="side-bottom"><div id="data-status">正在准备经文资料…</div><label class="import">导入其他经文资料<input id="file" type="file" accept=".gz,.json,application/gzip,application/json"></label><button id="clear" class="quiet" hidden>移除本机资料</button></div>
 <a class="rights-link" href="rights.html">来源与版权 / 侵权联系</a>
 </aside>
 <main id="main">
-<div class="reading-toolbar"><div id="crumb">圣言阅读室</div><div class="reading-actions"><button id="mode" disabled>原页</button><button id="bookmark" disabled>☆</button></div></div>
+<div class="reading-toolbar"><div id="crumb">圣言阅读室</div><div class="reading-actions"><button id="comic-toggle" disabled>图文伴读</button><button id="mode" disabled>原页</button><button id="new-note" disabled aria-label="添加笔记">＋笔记</button><button id="bookmark" disabled>☆</button></div></div>
 <div id="content" tabindex="-1"></div>
 <footer id="reading-footer" hidden><button id="prev">← 上一章</button><span id="progress"></span><button id="next">下一章 →</button></footer>
 </main>
 <aside id="related" aria-label="漫画伴读"><div class="side-intro"><span class="eyebrow">VISUAL COMPANION</span><h2>画卷伴读</h2><p>沿着圣经的故事，展开画卷。</p></div><div id="comics"></div><a class="all-comics" href="../">浏览完整漫画 →</a></aside>
 </div>
 <dialog id="prefs"><form method="dialog"><h2>阅读设置</h2><label>字号 <input type="range" id="font" min="16" max="28" value="20"></label><label>行距 <input type="range" id="line" min="16" max="25" value="20"></label><label><input type="checkbox" id="notes" checked> 显示注释</label><button>完成</button></form></dialog>
+<dialog id="note-dialog"><form id="note-form"><div class="eyebrow">READING JOURNAL / 读经札记</div><h2 id="note-title">插入笔记</h2><div id="note-reference"></div><blockquote id="note-quote"></blockquote><label class="note-label" for="note-body">笔记</label><textarea id="note-body" rows="6" maxlength="20000" placeholder="写下你的理解、疑问或默想……" required></textarea><div class="dialog-buttons"><button id="note-cancel" type="button">取消</button><button id="note-save" type="submit">保存笔记</button></div></form></dialog>
+<dialog id="comic-dialog"><div class="comic-dialog-head"><span id="comic-dialog-title"></span><button id="comic-close" aria-label="关闭漫画">×</button></div><div id="comic-dialog-content"></div><div class="comic-dialog-nav"><button id="comic-prev">← 上一页</button><span id="comic-dialog-progress"></span><button id="comic-next">下一页 →</button></div></dialog>
+<div id="context-menu" hidden><button id="context-note">＋ 插入笔记</button><button id="context-copy">复制经文</button></div>
+<button id="selection-note" hidden>＋ 为选中文本写笔记</button>
+<input id="note-import" type="file" accept=".json,application/json" hidden>
 <div id="toast" role="status" hidden></div>
 <script src="reader.js" defer></script>
+<script src="enhancements.js" defer></script>
 </body></html>
