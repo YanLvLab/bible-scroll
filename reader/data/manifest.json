@@ -1,0 +1,47 @@
+{
+  "format": "gzip-chunks",
+  "bytes": 4677102,
+  "sha256": "739c77121e0915c2752a52efe37fc39639da386796bae6f0a8ae8e5caa1b664d",
+  "parts": [
+    {
+      "path": "part-01.bin",
+      "bytes": 650000,
+      "sha256": "21ef1c7b1277844a24689474cea661d36884552000e8f4ba6d9a22426a53e2c8"
+    },
+    {
+      "path": "part-02.bin",
+      "bytes": 650000,
+      "sha256": "1802efff61dc35c6cbe6a78bc51f67142ae66865ec3faf76eaff15adcb64bd9a"
+    },
+    {
+      "path": "part-03.bin",
+      "bytes": 650000,
+      "sha256": "c209f60d31b126faf81d3cc36a1fe078a1d621715bbd3c7852a85876bbc01e51"
+    },
+    {
+      "path": "part-04.bin",
+      "bytes": 650000,
+      "sha256": "8c6ef2f3f5c5e9075be6a595d1e821a4272f2d2fc2b1118073c7948078de62da"
+    },
+    {
+      "path": "part-05.bin",
+      "bytes": 650000,
+      "sha256": "dd086d66b5a72a57f5920f3009881f8b4198c638bfd0d62e833b2cc3e48e4f86"
+    },
+    {
+      "path": "part-06.bin",
+      "bytes": 650000,
+      "sha256": "a596838b2770403f2c917e6bf1dc9b6c84801a739f0909dd7e5143709a1725b8"
+    },
+    {
+      "path": "part-07.bin",
+      "bytes": 650000,
+      "sha256": "36d81d758f79d6c4789977f9195ec804e2bde3ca640a3c3af3ee9a3365aa6178"
+    },
+    {
+      "path": "part-08.bin",
+      "bytes": 127102,
+      "sha256": "9c575e4526f2219e7e607768bb1377624c811c77a6f8484acdc3678bf214d70c"
+    }
+  ]
+}

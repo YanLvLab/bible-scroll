@@ -1,0 +1,4 @@
+*.pdf
+*.reader.json
+*.reader.json.gz
+__pycache__/

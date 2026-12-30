@@ -52,3 +52,5 @@ a{color:inherit}
  .nav{grid-template-columns:1fr}
  .nav .next{text-align:left}
 }
+
+.reader-entry,.companion-entry a{display:inline-flex;align-items:center;gap:12px;padding:11px 18px;border:1px solid #b5ab92;border-radius:4px;text-decoration:none;color:inherit;font-size:14px;margin:16px auto}.reader-entry span{font-size:11px;opacity:.75}.companion-entry{text-align:center}.reader-entry:hover,.companion-entry a:hover{background:#b5ab9222}
