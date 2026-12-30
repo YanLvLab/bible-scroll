@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>圣经画卷 · 手机预览</title>
+<style>
+:root{color-scheme:light;--paper:#f7f4ed;--ink:#282a22;--teal:#244b45;--muted:#797568;--gold:#a07842;--hair:#ded9cc;--w:390px;--h:844px}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#f5f0e6,#e5ded0);color:var(--ink);font:14px "Microsoft YaHei","PingFang SC",sans-serif;min-height:100vh}.top{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;padding:12px 20px 8px}.brand{display:flex;gap:9px;align-items:center}.seal{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--gold);color:var(--gold);font:700 22px "Songti SC",serif}.brand strong{font:700 18px "Songti SC",serif}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}.controls{display:flex;gap:5px;align-items:center}.controls button,.full{font:12px inherit;font-family:inherit;border:1px solid var(--hair);background:#fbfaf6;color:var(--teal);border-radius:5px;padding:8px 11px;cursor:pointer;text-decoration:none}.controls button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}.full{font-size:12px}.phone{width:calc(var(--w) + 16px);max-width:calc(100% - 18px);margin:8px auto 16px;border:8px solid #252d29;border-radius:24px;background:var(--paper);overflow:hidden;box-shadow:0 13px 42px #37423542;transition:width .2s ease}.phone iframe{display:block;border:0;width:100%;height:var(--h);background:var(--paper)}.caption{text-align:center;font-size:11px;line-height:1.6;color:var(--muted);margin:0 12px 14px}@media(max-width:600px){.top{gap:10px}.brand{width:100%;justify-content:center}.phone{border-width:4px;border-radius:10px}.phone iframe{height:min(var(--h),calc(100dvh - 130px))}.caption{font-size:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="brand"><span class="seal">卷</span><span><strong>圣经画卷 · 手机预览</strong><small>LIVE RESPONSIVE PREVIEW</small></span></div>
+<div class="controls" aria-label="预览屏幕宽度"><button data-width="360" data-height="800" aria-pressed="false">360px</button><button data-width="390" data-height="844" aria-pressed="true">390px</button><button data-width="430" data-height="932" aria-pressed="false">430px</button></div>
+<a class="full" href="./" target="_blank" rel="noopener">打开正式阅读器 ↗</a>
+</header>
+<main class="phone"><iframe src="./#c=1" title="圣经画卷移动端实际界面"></iframe></main>
+<p class="caption" id="caption">390 × 844 模拟屏幕 · 可直接操作，使用正式站点的同一本机笔记存储。</p>
+<script>document.querySelectorAll('.controls button').forEach(b=>b.addEventListener('click',()=>{document.documentElement.style.setProperty('--w',b.dataset.width+'px');document.documentElement.style.setProperty('--h',b.dataset.height+'px');document.querySelectorAll('.controls button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.getElementById('caption').textContent=b.dataset.width+' × '+b.dataset.height+' 模拟屏幕 · 可直接操作，使用正式站点的同一本机笔记存储。'}));</script>
+</body></html>
