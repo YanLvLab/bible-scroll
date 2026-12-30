@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f4ee">
-<title>圣经画卷 · 圣言阅读室</title><link rel="stylesheet" href="reader.css?v=2.2">
+<title>圣经画卷 · 圣言阅读室</title><link rel="stylesheet" href="reader.css?v=3.0-notes">
 </head>
 <body>
 <header class="mast"><a class="brand" href="../"><span class="seal">卷</span><span>圣经画卷<small>BIBLE SCROLL</small></span></a><nav><a href="../">漫画画廊</a><a class="active" href="./">圣言阅读室</a></nav><div class="tools"><button id="menu" aria-label="打开目录">☰</button><button id="theme" aria-label="切换深色模式">◐</button><button id="settings" aria-label="阅读设置">Aa</button></div></header>
@@ -12,7 +12,7 @@
 <div class="side-intro"><span class="eyebrow">LIBRARY / 圣经</span><h2>书卷目录</h2><p id="edition">思高圣经 · 简体中文</p></div>
 <div class="tabs"><button data-tab="books" class="active">书卷</button><button data-tab="outline">原目录</button><button data-tab="marks">书签</button><button data-tab="notes">笔记</button></div>
 <label class="search"><span>⌕</span><input id="query" placeholder="检索经文、书卷" autocomplete="off" aria-label="检索经文、书卷"></label>
-<div id="testament-switch"><button id="old-testament" disabled>旧约 · 46</button><button id="new-testament" disabled>新约 · 27</button></div><div id="navigation"></div><div class="side-bottom"><div id="data-status">正在准备经文资料…</div><label class="import">导入其他经文资料<input id="file" type="file" accept=".gz,.json,application/gzip,application/json"></label><button id="clear" class="quiet" hidden>移除本机资料</button></div>
+<div id="testament-switch"><button id="old-testament" disabled>旧约 · 46</button><button id="new-testament" disabled>新约 · 27</button></div><div id="navigation"></div><div class="side-bottom"><div id="data-status">正在准备经文资料…</div><label class="import">导入其他经文资料<input id="file" type="file" accept=".gz,.json,application/gzip,application/json"></label><button id="clear" class="quiet" hidden>移除本机资料</button><button id="owner-connect" class="quiet owner-entry" type="button">馆主连接 GitHub</button><p id="owner-state-line" class="owner-state-line" role="status">访客模式 · 个人笔记仅本机保存</p></div>
 <a class="rights-link" href="rights.html">来源与版权 / 侵权联系</a>
 </aside>
 <main id="main">
@@ -23,12 +23,14 @@
 <aside id="related" aria-label="漫画伴读"><div class="side-intro"><span class="eyebrow">VISUAL COMPANION</span><h2>画卷伴读</h2><p>沿着圣经的故事，展开画卷。</p></div><div id="comics"></div><a class="all-comics" href="../">浏览完整漫画 →</a></aside>
 </div>
 <dialog id="prefs"><form method="dialog"><h2>阅读设置</h2><label>字号 <input type="range" id="font" min="16" max="28" value="20"></label><label>行距 <input type="range" id="line" min="16" max="25" value="20"></label><label><input type="checkbox" id="notes" checked> 显示注释</label><button>完成</button></form></dialog>
-<dialog id="note-dialog"><form id="note-form"><div class="eyebrow">READING JOURNAL / 读经札记</div><h2 id="note-title">插入笔记</h2><div id="note-reference"></div><blockquote id="note-quote"></blockquote><label class="note-label" for="note-body">笔记</label><textarea id="note-body" rows="6" maxlength="20000" placeholder="写下你的理解、疑问或默想……" required></textarea><div class="dialog-buttons"><button id="note-cancel" type="button">取消</button><button id="note-save" type="submit">保存笔记</button></div></form></dialog>
+<dialog id="note-dialog"><form id="note-form"><div class="eyebrow">READING JOURNAL / 读经札记</div><h2 id="note-title">插入笔记</h2><div id="note-reference"></div><blockquote id="note-quote"></blockquote><label class="note-label" for="note-body">笔记</label><textarea id="note-body" rows="6" maxlength="20000" placeholder="写下你的理解、疑问或默想……" required></textarea><div id="note-public-choice" class="note-public-choice" hidden><label><input id="note-public" type="checkbox"> <span>公开这条笔记并同步到画卷仓库</span></label><p>公开后，所有访客均可阅读，内容将保留在 GitHub 提交历史中。原有个人笔记不会自动公开。</p></div><p id="note-visibility" class="note-visibility" role="status">这条笔记仅保存在你的浏览器。</p><div class="dialog-buttons"><button id="note-cancel" type="button">取消</button><button id="note-save" type="submit">保存笔记</button></div></form></dialog>
+<dialog id="owner-dialog" class="owner-dialog"><form id="owner-form" autocomplete="off"><div class="eyebrow">OWNER’S NOTEBOOK / 馆主工作台</div><h2>连接公开读经札记</h2><p>仅仓库主人 YanLvLab 可发布或修改公开笔记，访客照常使用独立的本地笔记。</p><ol class="token-guide"><li>在 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 创建细粒度令牌 ↗</a></li><li>资源所有者选 <strong>YanLvLab</strong>，仅限 <strong>bible-scroll</strong> 仓库。</li><li>仓库权限只需 <strong>Contents：Read and write</strong>，Metadata 自动只读；建议设置有效期。</li></ol><label for="owner-token">GitHub 细粒度令牌</label><input id="owner-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…" required><p class="owner-security">令牌只在本标签页内存中用于 GitHub API，不会存储或上传到画卷仓库。关闭、刷新页面或断开连接后需重新输入。不要把令牌分享给任何人。</p><p id="owner-dialog-status" role="status"></p><div class="dialog-buttons"><button id="owner-cancel" type="button">关闭</button><button id="owner-submit" type="submit">验证并连接</button></div></form></dialog>
 <dialog id="comic-dialog"><div class="comic-dialog-head"><span id="comic-dialog-title"></span><button id="comic-close" aria-label="关闭漫画">×</button></div><div id="comic-dialog-content"></div><div class="comic-dialog-nav"><button id="comic-prev">← 上一页</button><span id="comic-dialog-progress"></span><button id="comic-next">下一页 →</button></div></dialog>
 <div id="context-menu" hidden><button id="context-note">＋ 插入笔记</button><button id="context-copy">复制经文</button></div>
 <button id="selection-note" hidden>＋ 为选中文本写笔记</button>
 <input id="note-import" type="file" accept=".json,application/json" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="reader.js?v=2.2" defer></script>
-<script src="enhancements.js?v=2.2" defer></script>
+<script src="reader.js?v=3.0-notes" defer></script>
+<script src="public-notes.js?v=3.0-notes" defer></script>
+<script src="enhancements.js?v=3.0-notes" defer></script>
 </body></html>

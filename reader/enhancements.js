@@ -1,9 +1,51 @@
-/* Verse-level comic anchors and personal reading journal. This file uses the
-   reader's in-memory data but never writes notes to or contacts a server. */
+/* Verse-level comic anchors, private browser journal and optional owner notebook.
+   Guests' private notes never leave the browser. Public notebook writes are explicit. */
 let sceneAnchors=[];
 let journal=readLocal('journal',[]);
 let noteDraft=null, contextDraft=null, selectionDraft=null, activeComic=null, selectionTimer;
 if(!Array.isArray(journal))journal=[];
+let journalFilter='private',publicRevision='',noteSaving=false;
+const composedNotes=()=>[...journal.map(n=>({...n,_isPublic:false})),...publicNotebook.all()];
+const noteKey=n=>(n._isPublic?'public:':'private:')+n.id;
+function syncNoteVisibility(){
+  const state=publicNotebook.state(),editing=!!noteDraft?._isPublic;
+  $('note-public-choice').hidden=!state.connected||editing;
+  $('note-public').disabled=!state.connected||editing||noteSaving;
+  $('note-visibility').textContent=editing?'编辑将同步到公开仓库，所有访客均可阅读。':
+    $('note-public').checked?(noteDraft?.id&&!editing?'以新公开札记发布；原本机笔记保留不变。公开内容将留在 GitHub 历史中。':'这条笔记会对所有访客公开；提交历史中也将保留内容。'):'这条笔记仅保存在你的浏览器。';
+  $('note-save').textContent=noteSaving?'正在同步…':editing||$('note-public').checked?'公开并同步':'保存本机笔记';
+  $('note-save').disabled=noteSaving;$('note-cancel').disabled=noteSaving;
+}
+function refreshPublicNotebookUI(){
+  const state=publicNotebook.state();
+  $('owner-connect').disabled=state.busy;
+  $('owner-connect').textContent=state.connected?'馆主已连接 · 断开':'馆主连接 GitHub';
+  $('owner-state-line').textContent=state.busy?'正在验证或同步公开笔记…':state.connected?'馆主模式 · 仅勾选的笔记会公开':'访客模式 · 个人笔记仅本机保存';
+  $('owner-submit').disabled=state.busy;$('owner-cancel').disabled=state.busy;
+  if(!state.connected)$('note-public').checked=false;
+  if($('note-dialog').open)syncNoteVisibility();
+  const signature=JSON.stringify([state.connected,publicNotebook.all().map(n=>[n.id,n.rev])]);
+  if(data&&signature!==publicRevision){publicRevision=signature;let y=scrollY;render(false);scrollTo(0,y)}
+  if(data&&tab==='notes')renderNav();
+}
+$('owner-connect').onclick=()=>{
+  if(publicNotebook.state().connected){publicNotebook.disconnect();toast('GitHub 已断开。');return}
+  $('owner-token').value='';$('owner-dialog-status').textContent='';$('owner-dialog').showModal();$('owner-token').focus();
+};
+$('owner-cancel').onclick=()=>{$('owner-token').value='';$('owner-dialog').close()};
+$('owner-dialog').addEventListener('close',()=>{$('owner-token').value=''});
+$('owner-dialog').addEventListener('cancel',e=>{if(publicNotebook.state().busy)e.preventDefault()});
+$('owner-form').addEventListener('submit',async e=>{
+  e.preventDefault();if(publicNotebook.state().busy)return;
+  let key=$('owner-token').value.trim();$('owner-token').value='';$('owner-dialog-status').textContent='正在核验账号和仓库访问权限…';
+  try{await publicNotebook.connect(key);$('owner-dialog').close();toast('馆主身份已核验。新笔记可逐条选择公开。')}
+  catch(error){$('owner-dialog-status').textContent=error.message;$('owner-token').focus()}
+  finally{key=''}
+});
+$('note-public').onchange=syncNoteVisibility;
+$('note-dialog').addEventListener('cancel',e=>{if(noteSaving)e.preventDefault()});
+window.addEventListener('DOMContentLoaded',()=>publicNotebook.load());
+
 prefs.comics=prefs.comics!==false;
 function syncComicToggle(){
   $('comic-toggle').textContent=prefs.comics?'图文伴读':'纯经文';
@@ -37,9 +79,10 @@ function selectionNoteDraft(){
 }
 function openNote(d){
   if(!d)return;
+  if(d._isPublic&&!publicNotebook.state().connected){toast('仅馆主可修改公开笔记。');return}
   $('context-menu').hidden=true;$('selection-note').hidden=true;
-  noteDraft={...d};
-  $('note-title').textContent=d.id?'编辑笔记':'插入笔记';
+  noteDraft={...d};$('note-public').checked=false;noteSaving=false;syncNoteVisibility();
+  $('note-title').textContent=d._isPublic?'编辑公开笔记':d.id?'编辑本机笔记':'插入笔记';
   $('note-reference').textContent=referenceFor(d);
   $('note-quote').textContent=d.quote||'本页默想';$('note-body').value=d.body||'';
   $('note-dialog').showModal();$('note-body').focus();
@@ -54,11 +97,23 @@ function persistJournal(){
   try{localStorage.setItem('bible-scroll:journal',JSON.stringify(journal));return true}
   catch{toast('本机存储空间不足。请先导出笔记备份。');return false}
 }
-$('note-form').addEventListener('submit',event=>{
-  event.preventDefault();if(!noteDraft)return;
+$('note-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(!noteDraft||noteSaving)return;
   const body=$('note-body').value.trim();if(!body){$('note-body').focus();return}
+  if(noteDraft._isPublic||$('note-public').checked){
+    if(!publicNotebook.state().connected){toast('请先连接馆主 GitHub 账号。');return}
+    let editing=!!noteDraft._isPublic;
+    noteSaving=true;syncNoteVisibility();
+    try{
+      await publicNotebook.publish(noteDraft,body,editing);
+      $('note-dialog').close();noteDraft=null;getSelection()?.removeAllRanges();selectionDraft=null;
+      toast('公开笔记已同步到 GitHub；网站访客可在下一次部署后看到。');
+    }catch(error){$('note-visibility').textContent=error.message;toast(error.message)}
+    finally{noteSaving=false;const status=$('note-visibility').textContent;syncNoteVisibility();if($('note-dialog').open)$('note-visibility').textContent=status}
+    return;
+  }
   let now=new Date().toISOString(),existing=journal.find(n=>n.id===noteDraft.id);
-  let record={...noteDraft,body,id:existing?.id||crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),created:existing?.created||now,updated:now};
+  let record={...noteDraft,_isPublic:false,body,id:existing?.id||crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),created:existing?.created||now,updated:now};
   let previous=journal.slice();
   if(existing)journal[journal.findIndex(n=>n.id===record.id)]=record;else journal.push(record);
   if(!persistJournal()){journal=previous;return}
@@ -66,33 +121,53 @@ $('note-form').addEventListener('submit',event=>{
   if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}
   toast('笔记已保存到当前浏览器。');
 });
-function deleteNote(note){
+async function deleteNote(note){
+  if(note._isPublic){
+    if(!publicNotebook.state().connected)return;
+    if(!confirm('确定从公开笔记列表删除？删除将同步到 GitHub，但原内容仍可能留在提交历史和缓存。'))return;
+    try{await publicNotebook.remove(note);toast('公开笔记已从列表删除并同步。')}catch(error){toast(error.message)}
+    return;
+  }
   if(!confirm('确定删除这条笔记？'))return;
   let previous=journal.slice();journal=journal.filter(n=>n.id!==note.id);
   if(!persistJournal()){journal=previous;return}
   if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}toast('笔记已删除。')
 }
 function noteCard(note){
-  const box=el('aside','journal-note');box.dataset.noteId=note.id;
+  const box=el('aside','journal-note'+(note._isPublic?' journal-public':''));box.dataset.noteId=note.id;box.dataset.visibility=note._isPublic?'public':'private';
   let top=el('div','note-top'),ops=el('div');
-  top.append(el('span','','我的笔记 · '+new Date(note.updated).toLocaleDateString('zh-CN')));
-  ops.append(button('编辑',()=>openNote(note)),button('删除',()=>deleteNote(note)));top.append(ops);
+  top.append(el('span','', (note._isPublic?'馆主公开札记':'我的笔记 · 本机')+' · '+new Date(note.updated).toLocaleDateString('zh-CN')));
+  if(!note._isPublic||publicNotebook.state().connected){ops.append(button('编辑',()=>openNote(note)),button('删除',()=>deleteNote(note)));top.append(ops)}
   box.append(top,el('blockquote','',note.quote),el('div','journal-body',note.body));return box;
 }
 function relatedNotes(chapter,verse,n){
-  return journal.filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&Number(j.verse)===Number(verse)&&(!verse?j.page===n:true))
+  return composedNotes().filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&Number(j.verse)===Number(verse)&&(!verse?j.page===n:true))
 }
 function renderJournalNav(n){
-  let backup=el('div','note-backup');
-  backup.append(button('导出备份',()=>{let blob=new Blob([JSON.stringify({schema:'bible-scroll.notes.v1',notes:journal},null,2)],{type:'application/json'}),a=el('a');a.href=URL.createObjectURL(blob);a.download='圣经画卷-读经笔记.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}),button('导入备份',()=>$('note-import').click()));
-  n.append(backup,el('p','empty','笔记仅保存在当前浏览器。更换设备前可导出备份。'));
+  const filters=el('div','note-filters');
+  [['private','我的笔记'],['public','馆主公开札记']].forEach(([id,label])=>{
+    let b=button(label,()=>{journalFilter=id;renderNav()},journalFilter===id?'selected':'');
+    b.setAttribute('aria-pressed',String(journalFilter===id));filters.append(b)
+  });n.append(filters);
+  const isPublic=journalFilter==='public',state=publicNotebook.state();
+  if(!isPublic){
+    let backup=el('div','note-backup');
+    backup.append(button('导出备份',()=>{let blob=new Blob([JSON.stringify({schema:'bible-scroll.notes.v1',notes:journal},null,2)],{type:'application/json'}),a=el('a');a.href=URL.createObjectURL(blob);a.download='圣经画卷-读经笔记.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}),button('导入备份',()=>$('note-import').click()));
+    n.append(backup,el('p','empty','个人笔记仅保存在当前浏览器。更换设备前可导出备份。'));
+  }else{
+    n.append(el('p','empty','由馆主公开的读经札记，所有访客均可阅读。个人笔记不会出现在这里。'));
+    if(!state.ready){n.append(el('p','empty',state.problem||'正在读取公开笔记…'));if(state.problem)n.append(button('重新读取',()=>publicNotebook.load()));return}
+  }
   const q=$('query').value.trim().toLowerCase();
-  const notes=journal.filter(j=>!q||(j.body+j.quote+referenceFor(j)).toLowerCase().includes(q)).sort((a,b)=>b.updated.localeCompare(a.updated));
-  if(!notes.length)n.append(el('p','empty','暂无笔记。右键经文或点击节号即可添加。'));
-  notes.forEach(j=>{
-    let row=el('div','note-list-row'),go=button(referenceFor(j),()=>{if(j.source!==data.source.sha256){toast('此笔记属于另一份经文数据。');return}navigate(j.page,'read',0,j.verse)});
+  const records=isPublic?publicNotebook.all():journal.map(j=>({...j,_isPublic:false}));
+  const filtered=records.filter(j=>!q||(j.body+j.quote+referenceFor(j)).toLowerCase().includes(q)).sort((a,b)=>b.updated.localeCompare(a.updated));
+  if(!filtered.length)n.append(el('p','empty',q?'没有符合检索条件的笔记。':isPublic?'馆主还没有发布公开札记。':'暂无笔记。右键经文或点击节号即可添加。'));
+  filtered.forEach(j=>{
+    let row=el('div','note-list-row'+(isPublic?' note-list-public':'')),go=button(referenceFor(j),()=>{if(j.source!==data.source.sha256){toast('此笔记属于另一份经文数据。');return}navigate(j.page,'read',0,j.verse)});
     row.append(go,el('p','',j.body.length>140?j.body.slice(0,140)+'…':j.body));
-    let ops=el('div','note-ops');ops.append(button('编辑',()=>openNote(j)),button('删除',()=>deleteNote(j)));row.append(ops);n.append(row)
+    if(!isPublic||state.connected){
+      let ops=el('div','note-ops');ops.append(button('编辑',()=>openNote(j)),button('删除',()=>deleteNote(j)));row.append(ops);
+    }n.append(row)
   });
 }
 $('note-import').onchange=async()=>{
@@ -101,7 +176,7 @@ $('note-import').onchange=async()=>{
     if(f.size>8*1024*1024)throw Error('备份文件过大');
     let j=JSON.parse(await f.text());
     if(j.schema!=='bible-scroll.notes.v1'||!Array.isArray(j.notes)||!j.notes.every(n=>n&&typeof n.id==='string'&&typeof n.body==='string'&&typeof n.quote==='string'&&typeof n.source==='string'&&typeof n.created==='string'&&typeof n.updated==='string'&&Number.isInteger(n.page)&&n.page>0&&n.body.length<=20000&&n.quote.length<=5000))throw Error('不是有效的笔记备份');
-    let previous=journal.slice(),map=new Map(journal.map(n=>[n.id,n]));j.notes.forEach(n=>{if(!map.has(n.id)||n.updated>map.get(n.id).updated)map.set(n.id,n)});journal=[...map.values()];
+    let previous=journal.slice(),map=new Map(journal.map(n=>[n.id,n]));j.notes.forEach(n=>{if(!map.has(n.id)||n.updated>map.get(n.id).updated)map.set(n.id,{...n,_isPublic:false})});journal=[...map.values()];
     if(!persistJournal()){journal=previous;return}renderNav();if(data)render(false);toast('笔记备份已合并。')
   }catch(e){toast('导入失败：'+e.message)}finally{input.value=''}
 };
@@ -168,7 +243,7 @@ function renderChapter(chapter){
   const flush=()=>{
     if(!current)return;
     if(verseRow){let id='verse-'+versePage+'-'+verse;verseRow.id=id;for(let v=verse+1;v<=verseEnd;v++){let alias=el('span','page-anchor');alias.id='verse-'+versePage+'-'+v;verseRow.prepend(alias)}
-      relatedNotes(chapter,verse,versePage).forEach(j=>{if(!renderedNotes.has(j.id)){flow.append(noteCard(j));renderedNotes.add(j.id)}});
+      relatedNotes(chapter,verse,versePage).forEach(j=>{if(!renderedNotes.has(noteKey(j))){flow.append(noteCard(j));renderedNotes.add(noteKey(j))}});
       if(prefs.comics)scenes.filter(s=>s.to>=verse&&s.to<=verseEnd).forEach(s=>{let key=s.episode+'-'+s.page;if(renderedScenes.has(key))return;let fig=createScene(s,chapter);if(fig){flow.append(fig);renderedScenes.add(key)}});
     }
     current=null;verseRow=null;verse=0;verseEnd=0;
@@ -211,10 +286,10 @@ function renderChapter(chapter){
     appendix.append(pageMeta)
   }
   flush();
-  journal.filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&!renderedNotes.has(j.id)).forEach(j=>flow.append(noteCard(j)));
+  composedNotes().filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&!renderedNotes.has(noteKey(j))).forEach(j=>flow.append(noteCard(j)));
   if(prefs.comics)scenes.filter(s=>!renderedScenes.has(s.episode+'-'+s.page)).forEach(s=>{let fig=createScene(s,chapter);if(fig)flow.append(fig)});
   flow.append(appendix);return flow;
 }
 function syncPageJournal(n,section){
-  journal.filter(j=>j.source===data.source.sha256&&j.page===n).forEach(j=>section.append(noteCard(j)));
+  composedNotes().filter(j=>j.source===data.source.sha256&&j.page===n).forEach(j=>section.append(noteCard(j)));
 }

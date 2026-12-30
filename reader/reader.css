@@ -13,3 +13,25 @@
 .scripture .para{color:var(--ink);line-height:var(--leading)}.page-meta h3 button{margin-left:8px;padding:3px 7px;font-size:10px}.chapter-flow .chapter-subtitle:focus-within{color:var(--teal)}
 .reading-toolbar{position:sticky;top:74px;z-index:7;background:var(--paper);box-shadow:0 1px 0 var(--hair)}.chapter-nav{display:flex;align-items:center;gap:8px;min-width:0}.chapter-nav button{font-size:20px;line-height:1;padding:5px 9px}.chapter-nav #crumb{overflow-wrap:anywhere}.page-anchor,.page,.verse-row{scroll-margin-top:150px}#testament-switch{display:flex;gap:6px;margin:9px 0 0}#testament-switch[hidden]{display:none}#testament-switch button{flex:1;font-size:11px;color:var(--teal);background:var(--paper);border:0;padding:8px 4px}#testament-switch button:hover{background:var(--wash)}.verse-number{min-width:27px;max-width:34px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.chapter-flow .verse-row:has(.verse-number[aria-label*=","]),.chapter-flow .verse-row:has(.verse-number[aria-label*="-"]){padding-left:42px}
 @media(max-width:720px){.reading-toolbar{top:58px;flex-direction:column;align-items:stretch;gap:6px;padding:8px 12px}.chapter-nav{justify-content:space-between}.chapter-nav #crumb{text-align:center;font-size:12px}.reading-actions{justify-content:center;flex-wrap:nowrap}.reading-actions button{flex:1;padding:7px 5px}.page-anchor,.page,.verse-row{scroll-margin-top:160px}.verse-number{max-width:28px}.chapter-flow .verse-row:has(.verse-number[aria-label*=","]),.chapter-flow .verse-row:has(.verse-number[aria-label*="-"]){padding-left:34px}}
+/* Separate personal journal and the curator's explicitly published notes. */
+.owner-entry{display:block;width:100%;font-size:11px;letter-spacing:.3px;color:var(--teal);border-top:1px solid var(--hair);margin-top:10px;padding-top:11px;border-radius:0;text-align:center}
+.owner-state-line{text-align:center;margin:2px 0 0;font:10px/1.5 var(--sans);color:var(--muted)}
+.owner-dialog{width:min(490px,94vw);max-height:92dvh;overflow:auto}
+.owner-dialog .token-guide{padding-left:22px;color:var(--muted);font:13px/1.75 var(--sans);margin:14px 0}
+.owner-dialog a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.owner-dialog label{font-size:12px;margin:14px 0 7px}
+#owner-token{display:block;width:100%;padding:10px 12px;font:14px var(--sans);border:1px solid var(--hair);background:var(--paper);color:var(--ink);border-radius:5px}
+.owner-dialog .owner-security,.owner-dialog #owner-dialog-status{font-size:12px;overflow-wrap:anywhere}
+.owner-dialog #owner-dialog-status{color:var(--teal)}
+.note-public-choice{padding:12px 13px;border:1px solid var(--teal);border-radius:6px;background:var(--wash);margin-top:13px}
+.note-public-choice label{justify-content:flex-start;margin:0;gap:8px;font:600 13px/1.5 var(--sans);color:var(--teal);cursor:pointer}
+.note-public-choice input{accent-color:var(--teal)}
+.note-public-choice p{font:12px/1.6 var(--sans);margin:7px 0 0}
+.note-visibility{font:12px/1.6 var(--sans);margin:10px 0;color:var(--teal)}
+.note-filters{display:grid;grid-template-columns:1fr 1.3fr;gap:5px;margin-bottom:12px}
+.note-filters button{font:12px var(--sans);padding:9px 4px;border:1px solid var(--hair)}
+.note-filters button.selected{background:var(--teal);color:var(--surface);border-color:var(--teal)}
+.journal-public{border-left-color:var(--teal);background:color-mix(in srgb,var(--surface) 96%,var(--teal) 4%)}
+.journal-public .note-top span{color:var(--teal);font-weight:700;letter-spacing:1px}
+.note-list-public{border-left:2px solid var(--teal);padding-left:9px}
+@media(max-width:720px){.owner-state-line{font-size:10px}.note-filters button{padding:10px 5px}.note-public-choice{padding:11px}.owner-dialog{padding:20px}}
