@@ -2,6 +2,12 @@
 
 漫画来自 @GenRyoma 的公开作品，按故事顺序归档。
 
+## 在线访问
+
+- **官方网站 / 漫画画廊：** [https://yanlvlab.github.io/bible-scroll/](https://yanlvlab.github.io/bible-scroll/)
+- **圣言阅读室：** [https://yanlvlab.github.io/bible-scroll/reader/](https://yanlvlab.github.io/bible-scroll/reader/)
+- **桌面手机尺寸交互预览：** [https://yanlvlab.github.io/bible-scroll/reader/mobile-preview.html](https://yanlvlab.github.io/bible-scroll/reader/mobile-preview.html)
+
 ## 漫画画廊
 
 首页从 `episodes.json` 与 `reader/comic-anchors.json` 动态显示最新展映、故事分组、参考经文、检索和阅读进度；没有脚本时仍可使用现有静态链接。每话支持逐页展览、缩略图导览、长卷模式、键盘左右键、移动端滑动及放大阅读；进度仅存于本机。新漫画收录后，应按实际漫画内容添加经节锚点。静态缩略图为 `pages/epXX/thumbs.webp`，各原画文件不做修改。
