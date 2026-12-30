@@ -86,3 +86,7 @@ mark.scripture-mark{color:#21251e;border-radius:2px;padding:0;cursor:pointer;box
 .journal-public .study-group-title{color:var(--teal)}
 .study-body .journal-entry+.journal-entry{border-top:1px solid var(--hair);margin-top:12px;padding-top:12px}
 .study-body .journal-entry{overflow-wrap:anywhere}
+
+/* Unified reading annotations; the cards carry their own type and numbering. */
+.study-other-label{font:10px/1.6 var(--sans);color:var(--muted);margin:16px 2px 8px;padding-top:8px;border-top:1px solid var(--hair);letter-spacing:1px}
+.study-head h2{margin-bottom:8px}.study-context{margin-top:2px}.study-nickname{margin-bottom:10px}

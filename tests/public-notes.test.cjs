@@ -62,7 +62,7 @@ test('guest fetch is same-origin, public passage and list readonly; private form
   assert.equal(e.state.calls.length,1);assert.equal(e.state.calls[0].headers.Authorization,undefined);
   let rows=e.chapterDom().children;let verse=rows.find(n=>String(n.dataset.verse)==='2');
   const markers=verse.children.filter(n=>n.className.startsWith('study-marker'));assert.equal(markers.length,1);assert.equal(markers[0].textContent,'1');
-  e.run("studyTab='journal';renderStudyPanel()");
+  e.run("renderStudyPanel()");
   let cards=e.$('study-body').children.filter(n=>n.dataset.visibility);assert.equal(cards.length,1);assert.equal(cards[0].dataset.visibility,'mixed');
   let pub=cards[0].children.find(n=>n.dataset.visibility==='public');assert.ok(pub.flatten().some(n=>n.textContent==='YanLvLab'));assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   assert.ok(e.nav('public').flatten().some(n=>n.textContent==='公开记录'));assert.ok(!e.nav('public').flatten().some(n=>n.textContent==='访客私密旧笔记'));
@@ -88,7 +88,7 @@ test('reader only saves locally even if legacy API is connected; explicit API pu
   const decoded=Buffer.from(e.state.puts[0].content,'base64').toString('utf8');
   assert.ok(!decoded.includes('访客私密旧笔记')&&!decoded.includes('馆主也能保持私密')&&!decoded.includes(e.token));
   assert.ok(!JSON.stringify(e.state.storage).includes(e.token));assert.ok(!JSON.stringify(e.state.storage).includes('神父课程公开摘要'));
-  e.run("studyTab='journal';renderStudyPanel()");
+  e.run("renderStudyPanel()");
   const pub=e.$('study-body').flatten().find(n=>n.tag==='article'&&n.dataset.visibility==='public');
   assert.ok(pub);assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   e.run('publicNotebook.disconnect()');assert.equal(e.run('publicNotebook.state().connected'),false);
@@ -140,4 +140,13 @@ test('real Bible source: creation annotation spans two pages in one numbered gro
   const all=[...new Set([...idx.values()].flat())];
   const expected=d.pages.reduce((count,p)=>count+p.blocks.filter(block=>block.flat().some(s=>s[1]==='note'&&s[0].trim())).length,0);
   assert.equal(all.reduce((n,g)=>n+g.paragraphs.length,0),expected);
+});
+
+test('unified annotation rail renders original footnotes and local/public journal groups without a tab switch',async()=>{
+  const e=env([record()]);await e.run('publicNotebook.load()');
+  e.run("data.pages[22]={blocks:[[[['①原文注释','note']]],[[['续文','note']]]],links:[]};footnoteSource=null;studySig='';renderStudyPanel()");
+  const cards=e.$('study-body').children;
+  assert.equal(cards.filter(n=>n.className.startsWith('study-footnote')).length,1);
+  assert.equal(cards.filter(n=>n.className.startsWith('journal-note')).length,1);
+  assert.ok(!read('reader/index.html').includes('id=\"study-footnotes\"'));
 });
