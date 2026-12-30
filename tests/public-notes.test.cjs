@@ -61,11 +61,10 @@ test('guest fetch is same-origin, public passage and list readonly; private form
   const e=env([record()]);await e.run('publicNotebook.load()');
   assert.equal(e.state.calls.length,1);assert.equal(e.state.calls[0].headers.Authorization,undefined);
   let rows=e.chapterDom().children;let verse=rows.find(n=>String(n.dataset.verse)==='2');
-  const markers=verse.children.filter(n=>n.className.startsWith('study-marker'));assert.equal(markers.length,2);
-  assert.equal(new Set(markers.map(m=>m.textContent)).size,2);
+  const markers=verse.children.filter(n=>n.className.startsWith('study-marker'));assert.equal(markers.length,1);assert.equal(markers[0].textContent,'1');
   e.run("studyTab='journal';renderStudyPanel()");
-  let cards=e.$('study-body').children.filter(n=>n.dataset.visibility);assert.equal(cards.length,2);
-  let pub=cards.find(n=>n.dataset.visibility==='public');assert.ok(pub.flatten().some(n=>n.textContent==='YanLvLab'));assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
+  let cards=e.$('study-body').children.filter(n=>n.dataset.visibility);assert.equal(cards.length,1);assert.equal(cards[0].dataset.visibility,'mixed');
+  let pub=cards[0].children.find(n=>n.dataset.visibility==='public');assert.ok(pub.flatten().some(n=>n.textContent==='YanLvLab'));assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   assert.ok(e.nav('public').flatten().some(n=>n.textContent==='公开记录'));assert.ok(!e.nav('public').flatten().some(n=>n.textContent==='访客私密旧笔记'));
   e.run(`openNote(${JSON.stringify(draft)})`);assert.ok(!read('reader/index.html').includes('id="owner-connect"'));
   e.$('note-body').value='仅当前访客可见';await e.$('note-form').fire('submit');
@@ -90,7 +89,7 @@ test('reader only saves locally even if legacy API is connected; explicit API pu
   assert.ok(!decoded.includes('访客私密旧笔记')&&!decoded.includes('馆主也能保持私密')&&!decoded.includes(e.token));
   assert.ok(!JSON.stringify(e.state.storage).includes(e.token));assert.ok(!JSON.stringify(e.state.storage).includes('神父课程公开摘要'));
   e.run("studyTab='journal';renderStudyPanel()");
-  const pub=e.$('study-body').children.find(n=>n.dataset.visibility==='public');
+  const pub=e.$('study-body').flatten().find(n=>n.tag==='article'&&n.dataset.visibility==='public');
   assert.ok(pub);assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   e.run('publicNotebook.disconnect()');assert.equal(e.run('publicNotebook.state().connected'),false);
 });
@@ -111,4 +110,34 @@ test('403 denial no retry; ambiguous accepted write is detected by read-only ver
   assert.equal(e.state.puts.length,1);assert.equal(e.state.remote.notes.length,0);
   e.state.putHook=(body,{state,change})=>{state.remote=JSON.parse(Buffer.from(body.content,'base64').toString('utf8'));change();throw Error('connection lost after commit')};
   await e.run(`publicNotebook.publish(${JSON.stringify(draft)},'不重复发布',false)`);assert.equal(e.state.puts.length,2);assert.equal(e.state.remote.notes.length,1);
+});
+
+test('same original footnote number merges all paragraphs and consecutive-page continuations',()=>{
+  const e=env();
+  const pages=[
+    {blocks:[[[['①A','note']]],[[['more A','note']]],[[['②B','note']]]]},
+    {blocks:[[[['continued B','note']]],[[['①C','note']]],[[['more C','note']]]]},
+    {blocks:[[[['body','text']]]]},
+    {blocks:[[[['unlabelled note','note']]]]}
+  ];
+  const idx=e.run(`buildFootnoteIndex({pages:${JSON.stringify(pages)}})`);
+  assert.equal(idx.get(1).length,2);assert.equal(idx.get(2).length,2);
+  assert.equal(idx.get(1)[0].paragraphs.length,2);
+  assert.equal(idx.get(1)[1],idx.get(2)[0]);
+  assert.equal(idx.get(1)[1].paragraphs.length,2);
+  assert.equal(idx.get(2)[1].label,'①');
+  assert.equal(idx.get(2)[1].paragraphs.length,2);
+  assert.equal(idx.get(3),undefined);assert.equal(idx.get(4)[0].label,'');
+});
+test('real Bible source: creation annotation spans two pages in one numbered group',()=>{
+  const zlib=require('node:zlib'),e=env();
+  const bytes=Buffer.concat(Array.from({length:8},(_,i)=>fs.readFileSync(path.join(root,'reader/data/part-'+String(i+1).padStart(2,'0')+'.bin'))));
+  const d=JSON.parse(zlib.gunzipSync(bytes));e.context.realPages=d.pages;
+  const idx=e.run('buildFootnoteIndex({pages:realPages})');
+  const first=idx.get(23);assert.equal(first.length,1);assert.equal(first[0].label,'①');assert.equal(first[0].paragraphs.length,9);
+  assert.equal(first[0].start,23);assert.equal(first[0].end,24);assert.equal(idx.get(24)[0],first[0]);
+  assert.equal(idx.get(27).length,1);assert.notEqual(idx.get(27)[0],first[0]);
+  const all=[...new Set([...idx.values()].flat())];
+  const expected=d.pages.reduce((count,p)=>count+p.blocks.filter(block=>block.flat().some(s=>s[1]==='note'&&s[0].trim())).length,0);
+  assert.equal(all.reduce((n,g)=>n+g.paragraphs.length,0),expected);
 });
