@@ -45,7 +45,7 @@ function openNote(d){
   $('note-dialog').showModal();$('note-body').focus();
 }
 function currentPageDraft(){
-  const e=pageIndex[page];const first=document.querySelector('.verse-row');
+  const e=pageIndex[page];const rows=[...document.querySelectorAll('.verse-row,.scripture .para')];const first=rows.find(row=>row.getBoundingClientRect().bottom>Math.max(100,innerHeight*.25))||rows[0];
   return selectionNoteDraft()||makeNoteDraft(first)||{source:data.source.sha256,book:e?.book.id||0,chapter:e?.chapter||0,verse:0,page,quote:labelPage(page)};
 }
 $('new-note').onclick=()=>{if(data)openNote(currentPageDraft())};
