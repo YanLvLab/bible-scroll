@@ -37,7 +37,7 @@ def extract(path):
                     color=s['color']; size=round(s['size'],2); t=s['text']
                     if s['bbox'][1]<35: kind='header'
                     elif color==5855577: kind='note'
-                    elif size<=8.1 and re.fullmatch(r'\d+(?:\s*\d+)*[a-zA-Z]?',t.strip()): kind='verse'
+                    elif size<=8.1 and re.fullmatch(r'\d+(?:[,，.．–—-]\d+)?[.．]?',compact(t)): kind='verse'
                     elif size<=8.1 and re.fullmatch(r'[①-⑳]+',t.strip()): kind='marker'
                     elif color==7384391: kind='heading'
                     else: kind='text'

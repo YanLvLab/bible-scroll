@@ -14,7 +14,7 @@ $('comic-toggle').onclick=()=>{prefs.comics=!prefs.comics;saveLocal('prefs',pref
 const textForNote=s=>String(s||'').trim();
 function referenceFor(d){
   const b=data?.books.find(b=>b.id===d.book);
-  return b&&d.chapter?b.name+' '+d.chapter+(d.verse?':'+d.verse:' 章')+' · PDF '+d.page: 'PDF '+d.page+' 页';
+  return b&&d.chapter?b.name+' '+d.chapter+(d.verse?':'+(d.verseLabel||d.verse):' 章')+' · PDF '+d.page: 'PDF '+d.page+' 页';
 }
 function makeNoteDraft(target,selection){
   const row=target?.closest('.verse-row,.preface,.chapter-subtitle,.scripture .para');
@@ -24,7 +24,7 @@ function makeNoteDraft(target,selection){
   const info=pageIndex[n],number=Number(row.dataset.verse)||0;
   const quote=textForNote(selection||row.querySelector('.verse-text')?.textContent||row.textContent);
   if(!quote)return null;
-  return {source:data.source.sha256,book:info?.book.id||0,chapter:info?.chapter||0,verse:number,page:n,quote:quote.slice(0,5000)};
+  return {source:data.source.sha256,book:info?.book.id||0,chapter:info?.chapter||0,verse:number,verseLabel:row.dataset.verseLabel||String(number),page:n,quote:quote.slice(0,5000)};
 }
 function selectionNoteDraft(){
   const sel=getSelection();
@@ -116,7 +116,7 @@ document.addEventListener('contextmenu',event=>{
 $('context-note').onclick=()=>openNote(contextDraft);
 $('context-copy').onclick=async()=>{let d=contextDraft;$('context-menu').hidden=true;if(!d)return;try{await navigator.clipboard.writeText(d.quote);toast('经文已复制')}catch{toast('请使用浏览器复制快捷键')}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#context-menu'))$('context-menu').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('context-menu').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('context-menu').hidden=true});window.addEventListener('hashchange',()=>{$('context-menu').hidden=true;$('selection-note').hidden=true;getSelection()?.removeAllRanges()});
 document.addEventListener('selectionchange',()=>{
  clearTimeout(selectionTimer);selectionTimer=setTimeout(()=>{
    if($('note-dialog').open||$('comic-dialog').open||!data||mode==='source')return;
@@ -163,15 +163,15 @@ function createScene(scene,chapter){
 function renderChapter(chapter){
   const flow=el('article','chapter-flow');flow.setAttribute('aria-label','经文正文');
   const appendix=el('details','chapter-appendix');appendix.append(el('summary','','原始页码、注释与 PDF 跳转'));
-  let current=null,verse=0,versePage=chapter.start,verseRow=null,renderedScenes=new Set(),renderedNotes=new Set();
+  let current=null,verse=0,verseEnd=0,versePage=chapter.start,verseRow=null,renderedScenes=new Set(),renderedNotes=new Set();
   const scenes=sceneAnchors.filter(s=>s.book===chapter.book.id&&s.chapter===chapter.chapter);
   const flush=()=>{
     if(!current)return;
-    if(verseRow){let id='verse-'+versePage+'-'+verse;verseRow.id=id;
+    if(verseRow){let id='verse-'+versePage+'-'+verse;verseRow.id=id;for(let v=verse+1;v<=verseEnd;v++){let alias=el('span','page-anchor');alias.id='verse-'+versePage+'-'+v;verseRow.prepend(alias)}
       relatedNotes(chapter,verse,versePage).forEach(j=>{if(!renderedNotes.has(j.id)){flow.append(noteCard(j));renderedNotes.add(j.id)}});
-      if(prefs.comics)scenes.filter(s=>s.to===verse).forEach(s=>{let key=s.episode+'-'+s.page;if(renderedScenes.has(key))return;let fig=createScene(s,chapter);if(fig){flow.append(fig);renderedScenes.add(key)}});
+      if(prefs.comics)scenes.filter(s=>s.to>=verse&&s.to<=verseEnd).forEach(s=>{let key=s.episode+'-'+s.page;if(renderedScenes.has(key))return;let fig=createScene(s,chapter);if(fig){flow.append(fig);renderedScenes.add(key)}});
     }
-    current=null;verseRow=null;verse=0;
+    current=null;verseRow=null;verse=0;verseEnd=0;
   };
   for(let n=chapter.start;n<=chapter.end;n++){
     const p=data.pages[n-1];
@@ -190,13 +190,11 @@ function renderChapter(chapter){
             if(val){let title=el('h2','chapter-subtitle',val);title.dataset.page=n;flow.append(title)}
             return;
           }
-          if(kind==='verse'){
-            let num=Number(compact(t));
-            if(!Number.isFinite(num)||num<1){if(current)current.append(makeSpan(p,s));return}
-            flush();verse=num;versePage=n;
-            verseRow=el('p','verse-row');verseRow.dataset.verse=num;verseRow.dataset.page=n;
-            const row=verseRow,number=button(String(num),()=>openNote(makeNoteDraft(row)),'verse-number');
-            number.setAttribute('aria-label','第 '+num+' 节，添加笔记');
+          let range=verseRange(s);if(range){
+            let num=range.first;flush();verse=num;verseEnd=range.last;versePage=n;
+            verseRow=el('p','verse-row');verseRow.dataset.verse=num;verseRow.dataset.verseLabel=range.label;verseRow.dataset.verseEnd=range.last;verseRow.dataset.page=n;
+            const row=verseRow,number=button(range.label,()=>openNote(makeNoteDraft(row)),'verse-number');
+            number.setAttribute('aria-label','第 '+range.label+' 节，添加笔记');
             current=el('span','verse-text');verseRow.append(number,current);flow.append(verseRow);return;
           }
           if(!current){let preface=el('p','preface');preface.dataset.page=n;current=el('span','verse-text');preface.append(current);flow.append(preface)}
