@@ -80,7 +80,7 @@ function selectionNoteDraft(){
 function openNote(d){
   if(!d)return;
   if(d._isPublic&&!publicNotebook.state().connected){toast('仅馆主可修改公开笔记。');return}
-  $('context-menu').hidden=true;$('selection-note').hidden=true;
+  $('context-menu').hidden=true;$('selection-note').hidden=true;if(typeof hideScriptureSelectionTools==='function')hideScriptureSelectionTools();
   noteDraft={...d};$('note-public').checked=false;noteSaving=false;syncNoteVisibility();
   $('note-title').textContent=d._isPublic?'编辑公开笔记':d.id?'编辑本机笔记':'插入笔记';
   $('note-reference').textContent=referenceFor(d);
@@ -191,15 +191,7 @@ document.addEventListener('contextmenu',event=>{
 $('context-note').onclick=()=>openNote(contextDraft);
 $('context-copy').onclick=async()=>{let d=contextDraft;$('context-menu').hidden=true;if(!d)return;try{await navigator.clipboard.writeText(d.quote);toast('经文已复制')}catch{toast('请使用浏览器复制快捷键')}}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#context-menu'))$('context-menu').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('context-menu').hidden=true});window.addEventListener('hashchange',()=>{$('context-menu').hidden=true;$('selection-note').hidden=true;getSelection()?.removeAllRanges()});
-document.addEventListener('selectionchange',()=>{
- clearTimeout(selectionTimer);selectionTimer=setTimeout(()=>{
-   if($('note-dialog').open||$('comic-dialog').open||!data||mode==='source')return;
-   selectionDraft=selectionNoteDraft();$('selection-note').hidden=!selectionDraft;
- },150);
-});
-$('selection-note').addEventListener('pointerdown',e=>e.preventDefault());
-$('selection-note').onclick=()=>openNote(selectionDraft||selectionNoteDraft());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('context-menu').hidden=true});window.addEventListener('hashchange',()=>{$('context-menu').hidden=true;$('selection-note').hidden=true;if(typeof hideScriptureSelectionTools==='function')hideScriptureSelectionTools();getSelection()?.removeAllRanges()});
 
 function comicMeta(scene){
   return comics.find(c=>c.id===scene.episode);

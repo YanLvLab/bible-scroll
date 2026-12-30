@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f4ee">
-<title>圣经画卷 · 圣言阅读室</title><link rel="stylesheet" href="reader.css?v=3.0-notes">
+<title>圣经画卷 · 圣言阅读室</title><link rel="stylesheet" href="reader.css?v=3.1-highlights">
 </head>
 <body>
 <header class="mast"><a class="brand" href="../"><span class="seal">卷</span><span>圣经画卷<small>BIBLE SCROLL</small></span></a><nav><a href="../">漫画画廊</a><a class="active" href="./">圣言阅读室</a></nav><div class="tools"><button id="menu" aria-label="打开目录">☰</button><button id="theme" aria-label="切换深色模式">◐</button><button id="settings" aria-label="阅读设置">Aa</button></div></header>
@@ -27,10 +27,22 @@
 <dialog id="owner-dialog" class="owner-dialog"><form id="owner-form" autocomplete="off"><div class="eyebrow">OWNER’S NOTEBOOK / 馆主工作台</div><h2>连接公开读经札记</h2><p>仅仓库主人 YanLvLab 可发布或修改公开笔记，访客照常使用独立的本地笔记。</p><ol class="token-guide"><li>在 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 创建细粒度令牌 ↗</a></li><li>资源所有者选 <strong>YanLvLab</strong>，仅限 <strong>bible-scroll</strong> 仓库。</li><li>仓库权限只需 <strong>Contents：Read and write</strong>，Metadata 自动只读；建议设置有效期。</li></ol><label for="owner-token">GitHub 细粒度令牌</label><input id="owner-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…" required><p class="owner-security">令牌只在本标签页内存中用于 GitHub API，不会存储或上传到画卷仓库。关闭、刷新页面或断开连接后需重新输入。不要把令牌分享给任何人。</p><p id="owner-dialog-status" role="status"></p><div class="dialog-buttons"><button id="owner-cancel" type="button">关闭</button><button id="owner-submit" type="submit">验证并连接</button></div></form></dialog>
 <dialog id="comic-dialog"><div class="comic-dialog-head"><span id="comic-dialog-title"></span><button id="comic-close" aria-label="关闭漫画">×</button></div><div id="comic-dialog-content"></div><div class="comic-dialog-nav"><button id="comic-prev">← 上一页</button><span id="comic-dialog-progress"></span><button id="comic-next">下一页 →</button></div></dialog>
 <div id="context-menu" hidden><button id="context-note">＋ 插入笔记</button><button id="context-copy">复制经文</button></div>
-<button id="selection-note" hidden>＋ 为选中文本写笔记</button>
+<div id="selection-tools" role="toolbar" aria-label="所选经文工具" hidden>
+  <div class="highlight-palette" role="group" aria-label="高亮颜色">
+    <span class="highlight-caption">高亮</span>
+    <button type="button" class="highlight-swatch" data-color="red" aria-label="红色高亮" title="红色"></button>
+    <button type="button" class="highlight-swatch" data-color="yellow" aria-label="黄色高亮" title="黄色"></button>
+    <button type="button" class="highlight-swatch" data-color="blue" aria-label="蓝色高亮" title="蓝色"></button>
+    <button type="button" class="highlight-swatch" data-color="purple" aria-label="紫色高亮" title="紫色"></button>
+    <button type="button" class="highlight-swatch" data-color="pink" aria-label="粉色高亮" title="粉色"></button>
+    <button type="button" class="highlight-swatch" data-color="green" aria-label="绿色高亮" title="绿色"></button>
+  </div>
+  <div class="selection-actions"><button type="button" id="selection-copy">复制</button><button type="button" id="selection-note">＋ 笔记</button><button type="button" id="selection-clear">取消高亮</button></div>
+</div>
 <input id="note-import" type="file" accept=".json,application/json" hidden>
 <div id="toast" role="status" hidden></div>
-<script src="reader.js?v=3.0-notes" defer></script>
-<script src="public-notes.js?v=3.0-notes" defer></script>
-<script src="enhancements.js?v=3.0-notes" defer></script>
+<script src="reader.js?v=3.1-highlights" defer></script>
+<script src="public-notes.js?v=3.1-highlights" defer></script>
+<script src="enhancements.js?v=3.1-highlights" defer></script>
+<script src="highlights.js?v=3.1-highlights" defer></script>
 </body></html>
