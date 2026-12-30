@@ -338,6 +338,68 @@
           1920
         ]
       ]
+    },
+    {
+      "id": "ep07",
+      "story_order": 7,
+      "title": "井边的相遇",
+      "post_url": "https://x.com/GenRyoma/status/2138180156892270723",
+      "posted_at": "2026-12-30T15:47:29+08:00",
+      "cover": "pages/ep07/cover.webp",
+      "pages": [
+        "pages/ep07/01.jpg",
+        "pages/ep07/02.jpg",
+        "pages/ep07/03.jpg",
+        "pages/ep07/04.jpg",
+        "pages/ep07/05.jpg",
+        "pages/ep07/06.jpg",
+        "pages/ep07/07.jpg",
+        "pages/ep07/08.jpg",
+        "pages/ep07/09.jpg",
+        "pages/ep07/10.jpg"
+      ],
+      "page_sizes": [
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ],
+        [
+          1080,
+          1920
+        ]
+      ]
     }
   ]
 }
