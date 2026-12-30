@@ -32,11 +32,11 @@ const HighlightModel=(()=>{
 if(typeof module!=='undefined'&&module.exports)module.exports=HighlightModel;
 if(typeof document!=='undefined')(()=>{
   const STORAGE='bible-scroll:highlights:v1';
-  const toolbar=$('selection-tools'),copyBtn=$('selection-copy'),noteBtn=$('selection-note'),clearBtn=$('selection-clear');
+  const toolbar=$('selection-tools'),copyBtn=$('selection-copy'),noteBtn=$('selection-note'),clearBtn=$('selection-clear'),mobileBtn=$('mobile-highlight');
   let records=[];try{records=HighlightModel.clean(JSON.parse(localStorage.getItem(STORAGE)||'[]'))}catch{}
-  let active=null,selectionTimer=null,rendering=false,clickedMark=false;
+  let active=null,selectionTimer=null,rendering=false,clickedMark=false,tapMode=false,tapTarget=null;
   function currentSource(){return data?.source?.sha256||''}
-  function isReading(){return !!data&&mode!=='source'&&!$('note-dialog').open&&!$('comic-dialog').open&&!$('owner-dialog').open&&!$('prefs').open}
+  function isReading(){return !!data&&mode!=='source'&&!$('note-dialog')?.open&&!$('comic-dialog')?.open&&!$('prefs')?.open}
   function assignAnchors(){
     const roots=[...$('content').querySelectorAll('.verse-row .verse-text,.preface .verse-text,.chapter-subtitle,.scripture .para')];
     const seen=new Map();
@@ -68,9 +68,19 @@ if(typeof document!=='undefined')(()=>{
       }
     }
   }
-  function hide(){toolbar.hidden=true;active=null;clickedMark=false;noteBtn.hidden=false}
+  function clearTapTarget(){tapTarget?.classList.remove('mobile-highlight-target');tapTarget=null}
+  function setTapMode(on){
+    tapMode=!!on;mobileBtn?.setAttribute('aria-pressed',String(tapMode));$('content').classList.toggle('mobile-highlight-mode',tapMode);
+    if(!tapMode)clearTapTarget();
+  }
+  function hide(){toolbar.hidden=true;active=null;clickedMark=false;noteBtn.hidden=false;clearTapTarget()}
+  if(mobileBtn)mobileBtn.onclick=()=>{
+    if(!isReading())return;
+    hide();setTapMode(!tapMode);
+    if(tapMode){getSelection()?.removeAllRanges();toast('点击经文选择整节，也可长按选中部分文字。')}
+  };
   window.hideScriptureSelectionTools=hide;
-  window.applyTextHighlights=()=>{hide();if(!data||mode==='source')return;rendering=true;try{assignAnchors().forEach(r=>wrap(r,currentSource()))}finally{rendering=false}};
+  window.applyTextHighlights=()=>{hide();if(mobileBtn)mobileBtn.disabled=!data||mode==='source';if(!data||mode==='source'){setTapMode(false);return}rendering=true;try{assignAnchors().forEach(r=>wrap(r,currentSource()))}finally{rendering=false}};
   function characterOffset(root,container,offset){
     const r=document.createRange();r.selectNodeContents(root);
     try{r.setEnd(container,offset);return r.toString().length}catch{return 0}
@@ -101,6 +111,7 @@ if(typeof document!=='undefined')(()=>{
     toolbar.style.left=x+'px';toolbar.style.top=y+'px';
   }
   function show(capture,fromMark=false){
+    if(!fromMark)clearTapTarget();
     active=capture;clickedMark=fromMark;toolbar.hidden=false;noteBtn.hidden=!capture.note;
     clearBtn.disabled=!capture.segments.some(t=>HighlightModel.overlap(records,t));
     toolbar.querySelectorAll('[data-color]').forEach(b=>{let selected=capture.segments.every(t=>HighlightModel.forText(records,t.source,t.key,anchorText(t.key)).some(r=>r.color===b.dataset.color&&r.start<=t.start&&r.end>=t.end));b.setAttribute('aria-pressed',String(selected))});
@@ -112,7 +123,7 @@ if(typeof document!=='undefined')(()=>{
     const next=HighlightModel.changes(records,active.segments,color);
     try{localStorage.setItem(STORAGE,JSON.stringify(next))}catch{toast('本机存储空间不足，高亮未保存。');return}
     records=next;rendering=true;
-    try{getSelection()?.removeAllRanges();assignAnchors().forEach(r=>wrap(r,currentSource()));hide()}finally{rendering=false}
+    try{getSelection()?.removeAllRanges();assignAnchors().forEach(r=>wrap(r,currentSource()));setTapMode(false);hide()}finally{rendering=false}
     toast(color?'经文高亮已保存':'已取消所选高亮');
   }
   toolbar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
@@ -122,24 +133,41 @@ if(typeof document!=='undefined')(()=>{
     const c=active;if(!c)return;
     try{await navigator.clipboard.writeText(c.copy);toast('经文已复制')}
     catch{let input=document.createElement('textarea');input.value=c.copy;input.setAttribute('readonly','');input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();let ok=false;try{ok=document.execCommand('copy')}catch{}input.remove();toast(ok?'经文已复制':'复制未成功，请使用系统复制菜单。')}
-    hide();
+    setTapMode(false);hide();
   }
-  noteBtn.onclick=()=>{const d=active?.note;if(d){hide();openNote(d)}};
-  document.addEventListener('selectionchange',()=>{
+  noteBtn.onclick=()=>{const d=active?.note;if(d){setTapMode(false);hide();openNote(d)}};
+  function scheduleSelection(){
     if(rendering)return;clearTimeout(selectionTimer);
-    selectionTimer=setTimeout(()=>{if(rendering)return;const capture=selectionCapture();if(capture)show(capture);else if(!clickedMark)hide()},120);
-  });
+    selectionTimer=setTimeout(()=>{if(rendering)return;const capture=selectionCapture();if(capture)show(capture);else if(!clickedMark)hide()},90);
+  }
+  document.addEventListener('selectionchange',scheduleSelection);
+  // Mobile browsers may dispatch the final selection only on release of a
+  // long-press/selection handle. Read it after both pointer and touch release.
+  $('content').addEventListener('pointerup',scheduleSelection,{passive:true});
+  $('content').addEventListener('touchend',scheduleSelection,{passive:true});
+  function selectWholeVerse(root){
+    if(!root)return;assignAnchors();const text=root.textContent||'';
+    if(!text.trim()||!root.dataset.highlightAnchor)return;
+    const segment={source:currentSource(),key:root.dataset.highlightAnchor,start:0,end:text.length,quote:text};
+    clearTapTarget();tapTarget=root.closest('.verse-row,.preface,.para,.chapter-subtitle')||root;tapTarget.classList.add('mobile-highlight-target');
+    show({segments:[segment],copy:text,note:makeNoteDraft(root,text),rect:root.getBoundingClientRect(),source:currentSource()},true);
+  }
   $('content').addEventListener('click',event=>{
     if(!isReading()||!getSelection()?.isCollapsed)return;
-    let mark=event.target.closest('mark.scripture-mark');if(!mark)return;
+    let mark=event.target.closest('mark.scripture-mark');
+    if(tapMode&&!mark&&!event.target.closest('button,a,.marker,.study-marker,.passage-figure,.journal-note,.chapter-appendix')){
+      const root=event.target.closest('[data-highlight-anchor]')||event.target.closest('.verse-row,.preface')?.querySelector('.verse-text');
+      if(root){event.preventDefault();event.stopPropagation();selectWholeVerse(root);return}
+    }
+    if(!mark)return;
     const root=mark.closest('[data-highlight-anchor]');if(!root)return;
     let r=records.find(x=>x.source===currentSource()&&x.key===mark.dataset.hkey&&x.start===+mark.dataset.hstart&&x.end===+mark.dataset.hend);
     if(!r)return;event.preventDefault();event.stopPropagation();
     show({segments:[{source:r.source,key:r.key,start:r.start,end:r.end,quote:r.quote}],copy:r.quote,note:makeNoteDraft(root,r.quote),rect:mark.getBoundingClientRect(),source:currentSource()},true)
   });
   document.addEventListener('pointerdown',e=>{if(!toolbar.contains(e.target)&&!e.target.closest('mark.scripture-mark'))hide()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
-  window.addEventListener('hashchange',hide);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){setTapMode(false);hide()}});
+  window.addEventListener('hashchange',()=>{setTapMode(false);hide()});
   window.addEventListener('resize',()=>{if(active&&!toolbar.hidden)position(active.rect)},{passive:true});
   window.addEventListener('scroll',()=>{if(active&&!toolbar.classList.contains('bottom')){toolbar.classList.add('bottom');toolbar.style.left='';toolbar.style.top='';toolbar.style.bottom=''}},{passive:true});
   window.addEventListener('storage',e=>{if(e.key===STORAGE){try{records=HighlightModel.clean(JSON.parse(e.newValue||'[]'));window.applyTextHighlights()}catch{}}})

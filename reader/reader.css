@@ -90,3 +90,15 @@ mark.scripture-mark{color:#21251e;border-radius:2px;padding:0;cursor:pointer;box
 /* Unified reading annotations; the cards carry their own type and numbering. */
 .study-other-label{font:10px/1.6 var(--sans);color:var(--muted);margin:16px 2px 8px;padding-top:8px;border-top:1px solid var(--hair);letter-spacing:1px}
 .study-head h2{margin-bottom:8px}.study-context{margin-top:2px}.study-nickname{margin-bottom:10px}
+
+/* Touch-friendly annotation mode. Long-press selection remains available. */
+#mobile-highlight{display:none}
+.verse-text,.scripture .para,.chapter-subtitle{-webkit-user-select:text;user-select:text}
+.mobile-highlight-target{border-radius:5px;outline:1px dashed var(--accent);outline-offset:4px;background:color-mix(in srgb,var(--paper) 88%,var(--accent) 12%)}
+@media(max-width:720px){
+ #mobile-highlight{display:inline-block}
+ .mobile-highlight-mode .verse-row,.mobile-highlight-mode .scripture .para,.mobile-highlight-mode .preface{cursor:crosshair}
+ #selection-tools.bottom{bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 16px)}
+ .highlight-swatch{width:32px;height:32px}.highlight-palette{gap:10px}.selection-actions button,#selection-note{min-height:40px}
+ .reading-actions{flex-wrap:nowrap}.reading-actions button{min-width:0;white-space:nowrap;padding-inline:4px}
+}
