@@ -3,7 +3,7 @@ const test=require('node:test'), assert=require('node:assert/strict'), vm=requir
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 class FakeElement {
-  constructor(tag='div',cls='',text=''){this.tag=tag;this.className=cls;this.textContent=text;this.children=[];this.dataset={};this.style={};this.value='';this.checked=false;this.hidden=false;this.open=false;this.disabled=false;this.events={};this.attrs={}}
+  constructor(tag='div',cls='',text=''){this.tag=tag;this.className=cls;this.textContent=text;this.children=[];this.dataset={};this.style={};this.value='';this.checked=false;this.hidden=false;this.open=false;this.disabled=false;this.events={};this.attrs={};this.scrollTop=0;this.classList={add(){},remove(){},contains(){return false}}}
   append(...nodes){this.children.push(...nodes)} prepend(...nodes){this.children.unshift(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
   get childElementCount(){return this.children.length}
@@ -12,6 +12,7 @@ class FakeElement {
   async fire(k,event={}){const e={preventDefault(){},target:this,...event};for(let fn of this.events[k]||[])await fn(e);if(this['on'+k])await this['on'+k](e)}
   showModal(){this.open=true} close(){this.open=false} focus(){} scrollIntoView(){} click(){return this.fire('click')}
   flatten(){return [this,...this.children.flatMap(c=>c?.flatten?.()||[])]}
+  querySelectorAll(){return []} getBoundingClientRect(){return {top:0,bottom:0}}
 }
 const SH='9736462996c4b41161f8bc2806580fc987f351c90b809a0dc338137ce61a9051';
 const ROOT='https://api.github.com', CONTENT='/repos/YanLvLab/bible-scroll/contents/reader/public-notes.json';
@@ -48,22 +49,25 @@ function env(initial=[]){
     el:(tag,cls,text)=>new FakeElement(tag,cls,text),button:(text,fn,cls)=>{let e=new FakeElement('button',cls,text);e.onclick=fn;return e},
     render(){},renderNav(){},scrollTo(){},getSelection(){return {removeAllRanges(){}}},toast:m=>state.lastToast=m,
     confirm:()=>true,verseRange:s=>s[1]==='verse'?{first:+s[0],last:+s[0],label:s[0]}:null,makeSpan:(p,s)=>new FakeElement('span','',s[0]),comics:[],navigate:(...a)=>state.navigation=a,
-    setTimeout,clearTimeout, URL, Blob,innerHeight:900};
+    setTimeout,clearTimeout,requestAnimationFrame:()=>1, URL, Blob,innerHeight:900};
   const context=vm.createContext(ctx);vm.runInContext(read('reader/public-notes.js'),context);vm.runInContext(read('reader/enhancements.js'),context);
   const run=code=>vm.runInContext(code,context);
   function nav(which){run(`journalFilter='${which}'`);return run("(()=>{let n=el('div');renderJournalNav(n);return n})()")}
-  function chapterDom(){return run("renderChapter(pageIndex[23])")}
+  function chapterDom(){return run("numberStudyNotes();renderChapter(pageIndex[23])")}
   return {state,change,context,run,$,nav,chapterDom,token:'github_pat_TEST_ONLY'};
 }
 const auth=async e=>{await e.run(`publicNotebook.connect('${e.token}')`);assert.equal(e.run('publicNotebook.state().connected'),true)};
 test('guest fetch is same-origin, public passage and list readonly; private form stays local',async()=>{
   const e=env([record()]);await e.run('publicNotebook.load()');
   assert.equal(e.state.calls.length,1);assert.equal(e.state.calls[0].headers.Authorization,undefined);
-  let rows=e.chapterDom().children;let position=rows.findIndex(n=>String(n.dataset.verse)==='2');
-  const notes=rows.slice(position+1,position+3);assert.deepEqual(notes.map(n=>n.dataset.visibility),['private','public']);
-  let pub=notes[1];assert.ok(pub.flatten().some(n=>n.textContent.includes('馆主公开札记')));assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
+  let rows=e.chapterDom().children;let verse=rows.find(n=>String(n.dataset.verse)==='2');
+  const markers=verse.children.filter(n=>n.className.startsWith('study-marker'));assert.equal(markers.length,2);
+  assert.equal(new Set(markers.map(m=>m.textContent)).size,2);
+  e.run("studyTab='journal';renderStudyPanel()");
+  let cards=e.$('study-body').children.filter(n=>n.dataset.visibility);assert.equal(cards.length,2);
+  let pub=cards.find(n=>n.dataset.visibility==='public');assert.ok(pub.flatten().some(n=>n.textContent==='YanLvLab'));assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   assert.ok(e.nav('public').flatten().some(n=>n.textContent==='公开记录'));assert.ok(!e.nav('public').flatten().some(n=>n.textContent==='访客私密旧笔记'));
-  e.run(`openNote(${JSON.stringify(draft)})`);assert.equal(e.$('note-public-choice').hidden,true);
+  e.run(`openNote(${JSON.stringify(draft)})`);assert.ok(!read('reader/index.html').includes('id="owner-connect"'));
   e.$('note-body').value='仅当前访客可见';await e.$('note-form').fire('submit');
   assert.equal(e.state.calls.length,1);assert.ok(e.state.storage['bible-scroll:journal'].includes('仅当前访客可见'));
   await assert.rejects(e.run(`publicNotebook.publish(${JSON.stringify(draft)},'不能发布',false)`),/先连接/);
@@ -76,19 +80,19 @@ test('owner identity and repo push checks reject all writes for wrong account',a
   assert.equal(e.state.puts.length,0);assert.equal(e.run('publicNotebook.state().connected'),false);
   assert.ok(!JSON.stringify(e.state.storage).includes(e.token));
 });
-test('owner explicit publication only; old private journal and token never uploaded',async()=>{
+test('reader only saves locally even if legacy API is connected; explicit API publication preserves privacy',async()=>{
   const e=env();await auth(e);assert.equal(e.state.puts.length,0);
-  e.run(`openNote(${JSON.stringify(draft)})`);assert.equal(e.$('note-public-choice').hidden,false);assert.equal(e.$('note-public').checked,false);
+  e.run(`openNote(${JSON.stringify(draft)})`);
   e.$('note-body').value='馆主也能保持私密';await e.$('note-form').fire('submit');assert.equal(e.state.puts.length,0);
-  e.run(`openNote(${JSON.stringify(draft)})`);e.$('note-public').checked=true;e.$('note-body').value='神父课程公开摘要：信仰与理性';await e.$('note-form').fire('submit');
-  assert.equal(e.state.puts.length,1);assert.equal(e.state.remote.notes.length,1);assert.equal(e.state.remote.notes[0].body,'神父课程公开摘要：信仰与理性');
+  await e.run(`publicNotebook.publish(${JSON.stringify(draft)},'神父课程公开摘要：信仰与理性',false)`);
+  assert.equal(e.state.puts.length,1);assert.equal(e.state.remote.notes.length,1);
   const decoded=Buffer.from(e.state.puts[0].content,'base64').toString('utf8');
   assert.ok(!decoded.includes('访客私密旧笔记')&&!decoded.includes('馆主也能保持私密')&&!decoded.includes(e.token));
   assert.ok(!JSON.stringify(e.state.storage).includes(e.token));assert.ok(!JSON.stringify(e.state.storage).includes('神父课程公开摘要'));
-  const vis=e.chapterDom().children.filter(n=>n.dataset.visibility==='public');assert.equal(vis.length,1);
-  assert.ok(vis[0].flatten().some(n=>n.textContent==='编辑'));
+  e.run("studyTab='journal';renderStudyPanel()");
+  const pub=e.$('study-body').children.find(n=>n.dataset.visibility==='public');
+  assert.ok(pub);assert.ok(!pub.flatten().some(n=>n.textContent==='编辑'));
   e.run('publicNotebook.disconnect()');assert.equal(e.run('publicNotebook.state().connected'),false);
-  assert.ok(!e.chapterDom().children.filter(n=>n.dataset.visibility==='public')[0].flatten().some(n=>n.textContent==='编辑'));
 });
 test('optimistic edit preserves concurrent unrelated notes; stale edit/delete cannot overwrite or resurrect',async()=>{
   const e=env([record()]);await auth(e);let original=e.run('publicNotebook.all()[0]');

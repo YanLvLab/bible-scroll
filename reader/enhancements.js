@@ -1,5 +1,4 @@
-/* Verse-level comic anchors, private browser journal and optional owner notebook.
-   Guests' private notes never leave the browser. Public notebook writes are explicit. */
+/* Verse-level illustrations and local reading journal. Published notes are read-only in the reader. */
 let sceneAnchors=[];
 let journal=readLocal('journal',[]);
 let noteDraft=null, contextDraft=null, selectionDraft=null, activeComic=null, selectionTimer;
@@ -8,42 +7,15 @@ let journalFilter='private',publicRevision='',noteSaving=false;
 const composedNotes=()=>[...journal.map(n=>({...n,_isPublic:false})),...publicNotebook.all()];
 const noteKey=n=>(n._isPublic?'public:':'private:')+n.id;
 function syncNoteVisibility(){
-  const state=publicNotebook.state(),editing=!!noteDraft?._isPublic;
-  $('note-public-choice').hidden=!state.connected||editing;
-  $('note-public').disabled=!state.connected||editing||noteSaving;
-  $('note-visibility').textContent=editing?'编辑将同步到公开仓库，所有访客均可阅读。':
-    $('note-public').checked?(noteDraft?.id&&!editing?'以新公开札记发布；原本机笔记保留不变。公开内容将留在 GitHub 历史中。':'这条笔记会对所有访客公开；提交历史中也将保留内容。'):'这条笔记仅保存在你的浏览器。';
-  $('note-save').textContent=noteSaving?'正在同步…':editing||$('note-public').checked?'公开并同步':'保存本机笔记';
-  $('note-save').disabled=noteSaving;$('note-cancel').disabled=noteSaving;
+  $('note-visibility').textContent='这条笔记仅保存在你的浏览器。';
+  $('note-save').textContent='保存本机笔记';
 }
 function refreshPublicNotebookUI(){
-  const state=publicNotebook.state();
-  $('owner-connect').disabled=state.busy;
-  $('owner-connect').textContent=state.connected?'馆主已连接 · 断开':'馆主连接 GitHub';
-  $('owner-state-line').textContent=state.busy?'正在验证或同步公开笔记…':state.connected?'馆主模式 · 仅勾选的笔记会公开':'访客模式 · 个人笔记仅本机保存';
-  $('owner-submit').disabled=state.busy;$('owner-cancel').disabled=state.busy;
-  if(!state.connected)$('note-public').checked=false;
-  if($('note-dialog').open)syncNoteVisibility();
-  const signature=JSON.stringify([state.connected,publicNotebook.all().map(n=>[n.id,n.rev])]);
+  const signature=JSON.stringify(publicNotebook.all().map(n=>[n.id,n.rev]));
   if(data&&signature!==publicRevision){publicRevision=signature;let y=scrollY;render(false);scrollTo(0,y)}
   if(data&&tab==='notes')renderNav();
+  if(typeof renderStudyPanel==='function')renderStudyPanel();
 }
-$('owner-connect').onclick=()=>{
-  if(publicNotebook.state().connected){publicNotebook.disconnect();toast('GitHub 已断开。');return}
-  $('owner-token').value='';$('owner-dialog-status').textContent='';$('owner-dialog').showModal();$('owner-token').focus();
-};
-$('owner-cancel').onclick=()=>{$('owner-token').value='';$('owner-dialog').close()};
-$('owner-dialog').addEventListener('close',()=>{$('owner-token').value=''});
-$('owner-dialog').addEventListener('cancel',e=>{if(publicNotebook.state().busy)e.preventDefault()});
-$('owner-form').addEventListener('submit',async e=>{
-  e.preventDefault();if(publicNotebook.state().busy)return;
-  let key=$('owner-token').value.trim();$('owner-token').value='';$('owner-dialog-status').textContent='正在核验账号和仓库访问权限…';
-  try{await publicNotebook.connect(key);$('owner-dialog').close();toast('馆主身份已核验。新笔记可逐条选择公开。')}
-  catch(error){$('owner-dialog-status').textContent=error.message;$('owner-token').focus()}
-  finally{key=''}
-});
-$('note-public').onchange=syncNoteVisibility;
-$('note-dialog').addEventListener('cancel',e=>{if(noteSaving)e.preventDefault()});
 window.addEventListener('DOMContentLoaded',()=>publicNotebook.load());
 
 prefs.comics=prefs.comics!==false;
@@ -79,9 +51,9 @@ function selectionNoteDraft(){
 }
 function openNote(d){
   if(!d)return;
-  if(d._isPublic&&!publicNotebook.state().connected){toast('仅馆主可修改公开笔记。');return}
+  if(d._isPublic)return;
   $('context-menu').hidden=true;$('selection-note').hidden=true;if(typeof hideScriptureSelectionTools==='function')hideScriptureSelectionTools();
-  noteDraft={...d};$('note-public').checked=false;noteSaving=false;syncNoteVisibility();
+  noteDraft={...d};noteSaving=false;syncNoteVisibility();
   $('note-title').textContent=d._isPublic?'编辑公开笔记':d.id?'编辑本机笔记':'插入笔记';
   $('note-reference').textContent=referenceFor(d);
   $('note-quote').textContent=d.quote||'本页默想';$('note-body').value=d.body||'';
@@ -100,18 +72,7 @@ function persistJournal(){
 $('note-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!noteDraft||noteSaving)return;
   const body=$('note-body').value.trim();if(!body){$('note-body').focus();return}
-  if(noteDraft._isPublic||$('note-public').checked){
-    if(!publicNotebook.state().connected){toast('请先连接馆主 GitHub 账号。');return}
-    let editing=!!noteDraft._isPublic;
-    noteSaving=true;syncNoteVisibility();
-    try{
-      await publicNotebook.publish(noteDraft,body,editing);
-      $('note-dialog').close();noteDraft=null;getSelection()?.removeAllRanges();selectionDraft=null;
-      toast('公开笔记已同步到 GitHub；网站访客可在下一次部署后看到。');
-    }catch(error){$('note-visibility').textContent=error.message;toast(error.message)}
-    finally{noteSaving=false;const status=$('note-visibility').textContent;syncNoteVisibility();if($('note-dialog').open)$('note-visibility').textContent=status}
-    return;
-  }
+  if(noteDraft._isPublic)return;
   let now=new Date().toISOString(),existing=journal.find(n=>n.id===noteDraft.id);
   let record={...noteDraft,_isPublic:false,body,id:existing?.id||crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),created:existing?.created||now,updated:now};
   let previous=journal.slice();
@@ -119,26 +80,24 @@ $('note-form').addEventListener('submit',async event=>{
   if(!persistJournal()){journal=previous;return}
   $('note-dialog').close();noteDraft=null;getSelection()?.removeAllRanges();selectionDraft=null;
   if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}
-  toast('笔记已保存到当前浏览器。');
+  toast('笔记已保存到当前浏览器。');if(data)showStudyNote(record);
 });
 async function deleteNote(note){
-  if(note._isPublic){
-    if(!publicNotebook.state().connected)return;
-    if(!confirm('确定从公开笔记列表删除？删除将同步到 GitHub，但原内容仍可能留在提交历史和缓存。'))return;
-    try{await publicNotebook.remove(note);toast('公开笔记已从列表删除并同步。')}catch(error){toast(error.message)}
-    return;
-  }
+  if(note._isPublic)return;
   if(!confirm('确定删除这条笔记？'))return;
   let previous=journal.slice();journal=journal.filter(n=>n.id!==note.id);
   if(!persistJournal()){journal=previous;return}
   if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}toast('笔记已删除。')
 }
-function noteCard(note){
-  const box=el('aside','journal-note'+(note._isPublic?' journal-public':''));box.dataset.noteId=note.id;box.dataset.visibility=note._isPublic?'public':'private';
-  let top=el('div','note-top'),ops=el('div');
-  top.append(el('span','', (note._isPublic?'馆主公开札记':'我的笔记 · 本机')+' · '+new Date(note.updated).toLocaleDateString('zh-CN')));
-  if(!note._isPublic||publicNotebook.state().connected){ops.append(button('编辑',()=>openNote(note)),button('删除',()=>deleteNote(note)));top.append(ops)}
-  box.append(top,el('blockquote','',note.quote),el('div','journal-body',note.body));return box;
+function noteCard(note,serial){
+  const box=el('aside','journal-note'+(note._isPublic?' journal-public':''));box.dataset.noteId=note.id;box.dataset.visibility=note._isPublic?'public':'private';box.dataset.noteKey=noteKey(note);
+  let top=el('div','note-top'),ident=el('div','note-identity'),ops=el('div','note-card-ops');
+  ident.append(el('span','note-serial',String(serial)),el('strong','note-author',note._isPublic?'YanLvLab':localNoteName()));
+  top.append(ident);
+  if(!note._isPublic){ops.append(button('编辑',()=>openNote(note)),button('删除',()=>deleteNote(note)));top.append(ops)}
+  const meta=el('div','note-meta',(note._isPublic?'公开札记':'本机笔记')+' · '+new Date(note.updated).toLocaleDateString('zh-CN'));
+  const ref=button(referenceFor(note),()=>{navigate(note.page,'read',0,note.verse);closeStudyPanel()},'study-ref');
+  box.append(top,meta,ref,el('blockquote','',note.quote),el('div','journal-body',note.body));return box;
 }
 function relatedNotes(chapter,verse,n){
   return composedNotes().filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&Number(j.verse)===Number(verse)&&(!verse?j.page===n:true))
@@ -152,7 +111,7 @@ function renderJournalNav(n){
   const isPublic=journalFilter==='public',state=publicNotebook.state();
   if(!isPublic){
     let backup=el('div','note-backup');
-    backup.append(button('导出备份',()=>{let blob=new Blob([JSON.stringify({schema:'bible-scroll.notes.v1',notes:journal},null,2)],{type:'application/json'}),a=el('a');a.href=URL.createObjectURL(blob);a.download='圣经画卷-读经笔记.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}),button('导入备份',()=>$('note-import').click()));
+    backup.append(button('导出备份',exportLocalJournal),button('导入备份',()=>$('note-import').click()));
     n.append(backup,el('p','empty','个人笔记仅保存在当前浏览器。更换设备前可导出备份。'));
   }else{
     n.append(el('p','empty','由馆主公开的读经札记，所有访客均可阅读。个人笔记不会出现在这里。'));
@@ -165,11 +124,18 @@ function renderJournalNav(n){
   filtered.forEach(j=>{
     let row=el('div','note-list-row'+(isPublic?' note-list-public':'')),go=button(referenceFor(j),()=>{if(j.source!==data.source.sha256){toast('此笔记属于另一份经文数据。');return}navigate(j.page,'read',0,j.verse)});
     row.append(go,el('p','',j.body.length>140?j.body.slice(0,140)+'…':j.body));
-    if(!isPublic||state.connected){
+    if(!isPublic){
       let ops=el('div','note-ops');ops.append(button('编辑',()=>openNote(j)),button('删除',()=>deleteNote(j)));row.append(ops);
     }n.append(row)
   });
 }
+function exportLocalJournal(){
+  const blob=new Blob([JSON.stringify({schema:'bible-scroll.notes.v1',notes:journal},null,2)],{type:'application/json'}),a=el('a');
+  a.href=URL.createObjectURL(blob);a.download='圣经画卷-读经笔记.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('已导出 '+journal.length+' 条本机笔记。');
+}
+$('quick-note-export').onclick=exportLocalJournal;
+$('quick-note-import').onclick=()=>$('note-import').click();
 $('note-import').onchange=async()=>{
   const input=$('note-import'),f=input.files[0];if(!f)return;
   try{
@@ -235,7 +201,7 @@ function renderChapter(chapter){
   const flush=()=>{
     if(!current)return;
     if(verseRow){let id='verse-'+versePage+'-'+verse;verseRow.id=id;for(let v=verse+1;v<=verseEnd;v++){let alias=el('span','page-anchor');alias.id='verse-'+versePage+'-'+v;verseRow.prepend(alias)}
-      relatedNotes(chapter,verse,versePage).forEach(j=>{if(!renderedNotes.has(noteKey(j))){flow.append(noteCard(j));renderedNotes.add(noteKey(j))}});
+      relatedNotes(chapter,verse,versePage).forEach(j=>{if(!renderedNotes.has(noteKey(j))){verseRow.append(studyNoteMarker(j));renderedNotes.add(noteKey(j))}});
       if(prefs.comics)scenes.filter(s=>s.to>=verse&&s.to<=verseEnd).forEach(s=>{let key=s.episode+'-'+s.page;if(renderedScenes.has(key))return;let fig=createScene(s,chapter);if(fig){flow.append(fig);renderedScenes.add(key)}});
     }
     current=null;verseRow=null;verse=0;verseEnd=0;
@@ -266,7 +232,7 @@ function renderChapter(chapter){
           }
           if(!current){let preface=el('p','preface');preface.dataset.page=n;current=el('span','verse-text');preface.append(current);flow.append(preface)}
           let span=makeSpan(p,s);
-          if(kind==='marker'){span.setAttribute('role','button');span.tabIndex=0;span.title='查看 PDF '+n+' 页注释';const click=()=>{appendix.open=true;note.open=true;note.scrollIntoView({block:'center'})};span.onclick=click;span.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}
+          if(kind==='marker'){span.setAttribute('role','button');span.tabIndex=0;span.title='查看 PDF '+n+' 页注释';const click=()=>showStudyFootnote(n);span.onclick=click;span.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click()}}}
           current.append(span)
         })
       });
@@ -278,10 +244,110 @@ function renderChapter(chapter){
     appendix.append(pageMeta)
   }
   flush();
-  composedNotes().filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&!renderedNotes.has(noteKey(j))).forEach(j=>flow.append(noteCard(j)));
+  composedNotes().filter(j=>j.source===data.source.sha256&&j.book===chapter.book.id&&j.chapter===chapter.chapter&&!renderedNotes.has(noteKey(j))).forEach(j=>{
+    const row=[...flow.querySelectorAll('.verse-row')].find(r=>Number(r.dataset.page)===j.page&&Number(r.dataset.verse)<=j.verse&&Number(r.dataset.verseEnd)>=j.verse)
+      ||[...flow.querySelectorAll('.preface,.chapter-subtitle,.verse-row')].find(r=>Number(r.dataset.page)===j.page);
+    (row||flow).append(studyNoteMarker(j));
+  });
   if(prefs.comics)scenes.filter(s=>!renderedScenes.has(s.episode+'-'+s.page)).forEach(s=>{let fig=createScene(s,chapter);if(fig)flow.append(fig)});
   flow.append(appendix);return flow;
 }
 function syncPageJournal(n,section){
-  composedNotes().filter(j=>j.source===data.source.sha256&&j.page===n).forEach(j=>section.append(noteCard(j)));
+  composedNotes().filter(j=>j.source===data.source.sha256&&j.page===n).forEach(j=>{
+    const marker=section.querySelector('[id="verse-'+n+'-'+Number(j.verse)+'"]');
+    (marker?.parentElement||section).append(studyNoteMarker(j));
+  });
+}
+
+/* The reading rail follows the visible PDF page; personal and public notes
+   share numbered verse markers, without including labels in copied scripture. */
+let studyTab='footnotes',studyPage=0,studyScope='',studyRows=[],studyFrame=0,studySig='',studyFocus='';
+let studySequence=new Map();
+const localNoteName=()=>String(readLocal('note-author','')||'我（本机）').trim().slice(0,50)||'我（本机）';
+function studyRecords(){
+  if(!data)return [];
+  const e=pageIndex[page];
+  return composedNotes().filter(n=>n.source===data.source.sha256&&(mode==='source'||!e?.chapter?n.page===page:n.book===e.book.id&&n.chapter===e.chapter))
+    .sort((a,b)=>a.page-b.page||a.verse-b.verse||String(a.created).localeCompare(String(b.created))||noteKey(a).localeCompare(noteKey(b)));
+}
+function numberStudyNotes(){
+  studySequence=new Map(studyRecords().map((n,i)=>[noteKey(n),i+1]));
+}
+function studyNoteMarker(note){
+  const serial=studySequence.get(noteKey(note))||1;
+  const b=button(String(serial),()=>showStudyNote(note),'study-marker'+(note._isPublic?' public-marker':''));
+  b.title=(note._isPublic?'YanLvLab':localNoteName())+' · 笔记 '+serial;
+  b.setAttribute('aria-label','查看笔记 '+serial+'，'+(note._isPublic?'YanLvLab':localNoteName()));
+  b.dataset.noteKey=noteKey(note);return b;
+}
+function openStudyPanel(){
+  $('related').classList.add('study-open');$('study-toggle').setAttribute('aria-expanded','true');
+}
+function closeStudyPanel(){
+  $('related').classList.remove('study-open');$('study-toggle').setAttribute('aria-expanded','false');
+}
+function showStudyFootnote(n){
+  studyTab='footnotes';studyPage=n;studyFocus='';studySig='';renderStudyPanel();openStudyPanel();
+}
+function showStudyNote(note){
+  studyTab='journal';studyFocus=noteKey(note);studySig='';renderStudyPanel();openStudyPanel();
+  requestAnimationFrame(()=>{
+    const card=[...$('study-body').querySelectorAll('.journal-note')].find(c=>c.dataset.noteKey===studyFocus);
+    if(card){const box=$('study-body');box.scrollTop+=card.getBoundingClientRect().top-box.getBoundingClientRect().top-10}
+  });
+}
+$('study-toggle').onclick=()=>{$('related').classList.contains('study-open')?closeStudyPanel():openStudyPanel()};
+$('study-close').onclick=closeStudyPanel;
+$('study-footnotes').onclick=()=>{studyTab='footnotes';studyFocus='';studySig='';renderStudyPanel()};
+$('study-journal').onclick=()=>{studyTab='journal';studyFocus='';studySig='';renderStudyPanel()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeStudyPanel()});
+function visibleStudyPage(){
+  if(!data||mode==='source'||!studyRows.length)return page;
+  const threshold=$('main').querySelector('.reading-toolbar').getBoundingClientRect().bottom+72;
+  let low=0,high=studyRows.length-1,best=0;
+  while(low<=high){let mid=(low+high)>>1;if(studyRows[mid].getBoundingClientRect().top<=threshold){best=mid;low=mid+1}else high=mid-1}
+  const node=studyRows[best];return Number(node.dataset.page)||Number(node.id.replace('page-',''))||page;
+}
+window.addEventListener('scroll',()=>{
+  if(studyFrame)return;
+  studyFrame=requestAnimationFrame(()=>{studyFrame=0;if(!data||studyTab!=='footnotes')return;
+    let n=visibleStudyPage();if(n!==studyPage){studyPage=n;renderStudyPanel()}
+  });
+},{passive:true});
+function renderStudyPanel(){
+  const body=$('study-body'),context=$('study-context');
+  if(!data){context.textContent='等待经文加载';return}
+  let e=pageIndex[page],scope=mode==='source'||!e?.chapter?'p'+page:'c'+e.book.id+'-'+e.chapter;
+  studyRows=[...$('content').querySelectorAll('.verse-row,.preface,.chapter-subtitle,section.page')];
+  if(scope!==studyScope){studyScope=scope;studyPage=page;studyFocus='';studySig=''}
+  if(!studyPage)studyPage=page;
+  const entries=studyRecords();
+  $('study-footnotes').setAttribute('aria-pressed',String(studyTab==='footnotes'));
+  $('study-journal').setAttribute('aria-pressed',String(studyTab==='journal'));
+  $('study-journal').textContent='读经笔记'+(entries.length?' '+entries.length:'');
+  const p=data.pages[studyPage-1];
+  let sig=JSON.stringify([studyScope,studyTab,studyTab==='footnotes'?studyPage:0,studyFocus,prefs.notes,localNoteName(),entries.map(n=>[noteKey(n),n.updated,n.rev,n.body])]);
+  if(studySig===sig)return;studySig=sig;body.replaceChildren();context.replaceChildren();body.scrollTop=0;
+  if(studyTab==='footnotes'){
+    context.append(el('strong','', 'PDF '+studyPage+' 页'),el('span','','随正文位置更新'));
+    const controls=el('div','study-page-controls');
+    const min=mode==='source'||!e?.chapter?page:e.start,max=mode==='source'||!e?.chapter?page:e.end;
+    let prev=button('‹',()=>showStudyFootnote(studyPage-1)),next=button('›',()=>showStudyFootnote(studyPage+1));
+    prev.disabled=studyPage<=min;next.disabled=studyPage>=max;prev.setAttribute('aria-label','上一页脚注');next.setAttribute('aria-label','下一页脚注');
+    controls.append(prev,button('原页 ↗',()=>{navigate(studyPage,'source');closeStudyPanel()}),next);body.append(controls);
+    if(!prefs.notes){body.append(el('p','empty','原文脚注已在阅读设置中隐藏。'));return}
+    let count=0;
+    p?.blocks.forEach(block=>{const para=el('p','study-footnote');block.forEach(line=>line.forEach(s=>{if(s[1]==='note'){para.append(makeSpan(p,s));count++}}));if(para.childElementCount)body.append(para)});
+    if(!count)body.append(el('p','empty','当前原页没有脚注。'));
+    else body.append(el('p','study-footnote-hint','保留思高原文脚注及其链接。'));
+  }else{
+    context.append(el('strong','',e?.chapter?e.book.name+' '+e.chapter+' 章':'PDF '+page+' 页'),el('span','',entries.length+' 条笔记'));
+    const nickname=el('label','study-nickname');nickname.append(el('span','','本机署名'));
+    const name=el('input');name.type='text';name.maxLength=50;name.placeholder='我（本机）';name.value=readLocal('note-author','');name.setAttribute('aria-label','本机笔记署名');
+    name.addEventListener('change',()=>{saveLocal('note-author',name.value.trim().slice(0,50));studySig='';renderStudyPanel();document.querySelectorAll('.study-marker:not(.public-marker)').forEach(b=>{b.title=localNoteName()+' · 笔记 '+b.textContent;b.setAttribute('aria-label','查看笔记 '+b.textContent+'，'+localNoteName())})});
+    nickname.append(name);body.append(nickname);
+    if(!entries.length)body.append(el('p','empty','本章暂无笔记。点击节号、选中文字或右键经文即可添加。'));
+    entries.forEach((n,i)=>{const card=noteCard(n,i+1);if(noteKey(n)===studyFocus)card.classList.add('study-active');body.append(card)});
+    if(!publicNotebook.state().ready&&publicNotebook.state().problem)body.append(el('p','empty',publicNotebook.state().problem));
+  }
 }
