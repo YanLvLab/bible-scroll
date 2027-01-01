@@ -19,8 +19,9 @@ const ROOT='https://api.github.com', CONTENT='/repos/YanLvLab/bible-scroll/conte
 const draft={source:SH,book:1,chapter:1,verse:2,verseLabel:'2',page:23,quote:'原文选段'};
 const iso='2026-12-30T08:00:00.000Z';
 function record(id='a', body='公开记录',rev=id+'-revision'){return {...draft,id,rev,body,created:iso,updated:iso}}
-function env(initial=[]){
+function env(initial=[],sharedStorage=null){
   const state={remote:{schema:'bible-scroll.public-notes.v1',author:'YanLvLab',notes:initial.slice()},sha:'sha-0',version:0,puts:[],calls:[],login:'YanLvLab',id:154962813,repoPush:true,putHook:null,storage:{'bible-scroll:journal':JSON.stringify([{...draft,id:'private',body:'访客私密旧笔记',created:iso,updated:iso}])}};
+  if(sharedStorage)state.storage=sharedStorage;
   const change=()=>state.sha='sha-'+(++state.version);
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
   const network=async(url,options={})=>{
@@ -54,7 +55,7 @@ function env(initial=[]){
   const run=code=>vm.runInContext(code,context);
   function nav(which){run(`journalFilter='${which}'`);return run("(()=>{let n=el('div');renderJournalNav(n);return n})()")}
   function chapterDom(){return run("numberStudyNotes();renderChapter(pageIndex[23])")}
-  return {state,change,context,run,$,nav,chapterDom,token:'github_pat_TEST_ONLY'};
+  return {state,change,context,run,$,nav,chapterDom,win,token:'github_pat_TEST_ONLY'};
 }
 const auth=async e=>{await e.run(`publicNotebook.connect('${e.token}')`);assert.equal(e.run('publicNotebook.state().connected'),true)};
 test('guest fetch is same-origin, public passage and list readonly; private form stays local',async()=>{
@@ -149,4 +150,68 @@ test('unified annotation rail renders original footnotes and local/public journa
   assert.equal(cards.filter(n=>n.className.startsWith('study-footnote')).length,1);
   assert.equal(cards.filter(n=>n.className.startsWith('journal-note')).length,1);
   assert.ok(!read('reader/index.html').includes('id=\"study-footnotes\"'));
+});
+
+test('two already-open readers can save different notes without overwriting the other',async()=>{
+  const a=env(),b=env([],a.state.storage);
+  for(const [e,body] of [[a,'reader note'],[b,'preview note']]){
+    e.run(`openNote(${JSON.stringify(draft)})`);
+    e.$('note-body').value=body;
+    await e.$('note-form').fire('submit');
+  }
+  assert.deepEqual(JSON.parse(a.state.storage['bible-scroll:journal']).map(n=>n.body),['访客私密旧笔记','reader note','preview note']);
+});
+test('storage changes refresh the journal without replacing a draft; stale edits and deletes are blocked',async()=>{
+  const a=env(),b=env([],a.state.storage);
+  const original=a.run('journal[0]');
+  a.run('openNote(journal[0])');b.run('openNote(journal[0])');
+  a.$('note-body').value='修改后的笔记';
+  b.$('note-body').value='仍在输入的草稿';
+  await a.$('note-form').fire('submit');
+  await b.win.fire('storage',{key:'bible-scroll:journal'});
+  assert.equal(b.run('journal[0].body'),'修改后的笔记');
+  assert.equal(b.$('note-body').value,'仍在输入的草稿');
+  await b.$('note-form').fire('submit');
+  assert.ok(b.$('note-dialog').open);
+  assert.equal(b.$('note-body').value,'仍在输入的草稿');
+  assert.match(b.state.lastToast,/其他窗口/);
+  assert.match(b.$('note-visibility').textContent,/当前输入仍保留/);
+  await b.run(`deleteNote(${JSON.stringify(original)})`);
+  assert.equal(JSON.parse(a.state.storage['bible-scroll:journal'])[0].body,'修改后的笔记');
+  await a.run('deleteNote(journal[0])');
+  await b.$('note-form').fire('submit');
+  assert.deepEqual(JSON.parse(a.state.storage['bible-scroll:journal']),[]);
+  b.run('openNote('+JSON.stringify(draft)+')');
+  b.$('note-body').value='新的笔记';
+  await b.$('note-form').fire('submit');
+  assert.deepEqual(JSON.parse(a.state.storage['bible-scroll:journal']).map(n=>n.body),['新的笔记']);
+});
+test('export from a stale reader includes fresh storage and import merges without dropping later notes',async()=>{
+  const a=env(),b=env([],a.state.storage);
+  a.run('openNote('+JSON.stringify(draft)+')');a.$('note-body').value='新笔记';await a.$('note-form').fire('submit');
+  let downloaded;b.context.URL={createObjectURL:blob=>{downloaded=blob;return 'blob:test'},revokeObjectURL(){}};
+  b.context.setTimeout=()=>0;
+  b.run('exportLocalJournal()');
+  let backup=JSON.parse(await downloaded.text());
+  assert.equal(backup.schema,'bible-scroll.notes.v1');
+  assert.deepEqual(backup.notes.map(n=>n.body),['访客私密旧笔记','新笔记']);
+  a.run('openNote('+JSON.stringify(draft)+')');a.$('note-body').value='之后新增';await a.$('note-form').fire('submit');
+  backup.notes.push(record('imported','导入笔记'));
+  b.$('note-import').files=[{size:123,text:async()=>JSON.stringify(backup)}];
+  await b.$('note-import').fire('change');
+  assert.deepEqual(JSON.parse(a.state.storage['bible-scroll:journal']).map(n=>n.body),['访客私密旧笔记','新笔记','之后新增','导入笔记']);
+});
+test('same-origin Web Locks serialize concurrent saves; corrupt data is not overwritten',async()=>{
+  const a=env(),b=env([],a.state.storage);
+  let queue=Promise.resolve(),calls=0;
+  const locks={request:(name,fn)=>{assert.equal(name,'bible-scroll:journal');calls++;const next=queue.then(fn);queue=next.catch(()=>{});return next}};
+  for(const e of [a,b]){e.context.navigator={locks};e.run('openNote('+JSON.stringify(draft)+')');e.$('note-body').value=e===a?'同时 A':'同时 B'}
+  await Promise.all([a.$('note-form').fire('submit'),b.$('note-form').fire('submit')]);
+  assert.equal(calls,2);
+  assert.deepEqual(JSON.parse(a.state.storage['bible-scroll:journal']).map(n=>n.body),['访客私密旧笔记','同时 A','同时 B']);
+  a.state.storage['bible-scroll:journal']='invalid JSON';
+  a.run('openNote('+JSON.stringify(draft)+')');a.$('note-body').value='不可覆盖损坏数据';
+  await a.$('note-form').fire('submit');
+  assert.equal(a.state.storage['bible-scroll:journal'],'invalid JSON');
+  assert.ok(a.$('note-dialog').open);
 });

@@ -13,7 +13,7 @@
 <div class="controls" aria-label="预览屏幕宽度"><button data-width="360" data-height="800" aria-pressed="false">360px</button><button data-width="390" data-height="844" aria-pressed="true">390px</button><button data-width="430" data-height="932" aria-pressed="false">430px</button></div>
 <a class="full" href="./" target="_blank" rel="noopener">打开正式阅读器 ↗</a>
 </header>
-<main class="phone"><iframe src="./?v=3.5-mobile-highlight#c=1" title="圣经画卷移动端实际界面"></iframe></main>
+<main class="phone"><iframe src="./?v=3.6-journal-safe#c=1" title="圣经画卷移动端实际界面"></iframe></main>
 <p class="caption" id="caption">390 × 844 模拟屏幕 · 可直接操作，使用正式站点的同一本机笔记存储。</p>
 <script>document.querySelectorAll('.controls button').forEach(b=>b.addEventListener('click',()=>{document.documentElement.style.setProperty('--w',b.dataset.width+'px');document.documentElement.style.setProperty('--h',b.dataset.height+'px');document.querySelectorAll('.controls button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.getElementById('caption').textContent=b.dataset.width+' × '+b.dataset.height+' 模拟屏幕 · 可直接操作，使用正式站点的同一本机笔记存储。'}));</script>
 </body></html>

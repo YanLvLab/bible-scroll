@@ -1,5 +1,6 @@
 /* Verse-level illustrations and local reading journal. Published notes are read-only in the reader. */
 let sceneAnchors=[];
+const journalStorageKey='bible-scroll:journal';
 let journal=readLocal('journal',[]);
 let noteDraft=null, contextDraft=null, selectionDraft=null, activeComic=null, selectionTimer;
 if(!Array.isArray(journal))journal=[];
@@ -50,7 +51,7 @@ function selectionNoteDraft(){
   return makeNoteDraft(start,sel.toString());
 }
 function openNote(d){
-  if(!d)return;
+  if(!d||noteSaving)return;
   if(d._isPublic)return;
   $('context-menu').hidden=true;$('selection-note').hidden=true;if(typeof hideScriptureSelectionTools==='function')hideScriptureSelectionTools();
   noteDraft={...d};noteSaving=false;syncNoteVisibility();
@@ -65,29 +66,84 @@ function currentPageDraft(){
 }
 $('new-note').onclick=()=>{if(data)openNote(currentPageDraft())};
 $('note-cancel').onclick=()=>$('note-dialog').close();
-function persistJournal(){
-  try{localStorage.setItem('bible-scroll:journal',JSON.stringify(journal));return true}
-  catch{toast('本机存储空间不足。请先导出笔记备份。');return false}
+// Keep the existing storage key and backup schema. Every mutation reads the
+// newest persisted journal, not a snapshot taken when this tab loaded.
+function readJournal(){
+  const raw=localStorage.getItem(journalStorageKey);
+  let records;
+  try{records=raw===null?[]:JSON.parse(raw)}catch{throw Error('本机笔记数据异常，请保留原始备份。')}
+  if(!Array.isArray(records))throw Error('本机笔记数据异常，请保留原始备份。');
+  return records;
+}
+function refreshJournalUI(){
+  if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}
+}
+function syncJournalFromStorage(){
+  try{
+    const latest=readJournal();
+    if(JSON.stringify(latest)!==JSON.stringify(journal)){journal=latest;refreshJournalUI()}
+    return true;
+  }catch{toast('无法读取本机笔记，请保留原始备份。');return false}
+}
+window.addEventListener('storage',event=>{
+  if(event.key===journalStorageKey||event.key===null)syncJournalFromStorage();
+});
+window.addEventListener('focus',syncJournalFromStorage);
+const noteVersion=n=>JSON.stringify([n.id,n.updated,n.created,n.body,n.quote,n.source,n.book,n.chapter,n.verse,n.verseLabel,n.page]);
+function assertCurrentNote(current,expected){
+  if(!current||noteVersion(current)!==noteVersion(expected))throw Error('此笔记已在其他窗口修改或删除。当前输入仍保留，请复制后关闭，再查看最新笔记。');
+}
+async function changeJournal(mutate){
+  const commit=()=>{
+    const latest=readJournal();
+    // Refresh the in-memory copy even if a stale edit is rejected.
+    journal=latest;
+    const next=mutate(latest);
+    try{localStorage.setItem(journalStorageKey,JSON.stringify(next))}
+    catch{throw Error('本机存储失败，请先导出笔记备份。')}
+    journal=next;
+  };
+  try{
+    // Web Locks serialize read/modify/write across same-origin tabs and
+    // frames. Older browsers still use a fresh synchronous read per write.
+    if(typeof navigator!=='undefined'&&navigator.locks?.request)
+      await navigator.locks.request(journalStorageKey,commit);
+    else commit();
+  }catch(e){
+    refreshJournalUI();
+    const message=e.message||'本机笔记保存失败。';
+    if(noteSaving&&$('note-dialog').open)$('note-visibility').textContent=message;
+    toast(message);return false;
+  }
+  refreshJournalUI();return true;
 }
 $('note-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!noteDraft||noteSaving)return;
   const body=$('note-body').value.trim();if(!body){$('note-body').focus();return}
   if(noteDraft._isPublic)return;
-  let now=new Date().toISOString(),existing=journal.find(n=>n.id===noteDraft.id);
-  let record={...noteDraft,_isPublic:false,body,id:existing?.id||crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),created:existing?.created||now,updated:now};
-  let previous=journal.slice();
-  if(existing)journal[journal.findIndex(n=>n.id===record.id)]=record;else journal.push(record);
-  if(!persistJournal()){journal=previous;return}
-  $('note-dialog').close();noteDraft=null;getSelection()?.removeAllRanges();selectionDraft=null;
-  if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}
-  toast('笔记已保存到当前浏览器。');if(data)showStudyNote(record);
+  const draft={...noteDraft};let record;
+  noteSaving=true;syncNoteVisibility();$('note-save').disabled=true;
+  try{
+    const saved=await changeJournal(latest=>{
+      const existing=draft.id?latest.find(n=>n.id===draft.id):null;
+      if(draft.id)assertCurrentNote(existing,draft);
+      const now=new Date().toISOString();
+      record={...draft,_isPublic:false,body,id:existing?.id||crypto.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2),created:existing?.created||now,updated:now};
+      return existing?latest.map(n=>n.id===record.id?record:n):[...latest,record];
+    });
+    if(!saved)return;
+    $('note-dialog').close();noteDraft=null;getSelection()?.removeAllRanges();selectionDraft=null;
+    toast('笔记已保存到当前浏览器。');if(data)showStudyNote(record);
+  }finally{noteSaving=false;$('note-save').disabled=false}
 });
 async function deleteNote(note){
   if(note._isPublic)return;
   if(!confirm('确定删除这条笔记？'))return;
-  let previous=journal.slice();journal=journal.filter(n=>n.id!==note.id);
-  if(!persistJournal()){journal=previous;return}
-  if(data){let y=window.scrollY;render(false);window.scrollTo(0,y);renderNav()}toast('笔记已删除。')
+  const saved=await changeJournal(latest=>{
+    assertCurrentNote(latest.find(n=>n.id===note.id),note);
+    return latest.filter(n=>n.id!==note.id);
+  });
+  if(saved)toast('笔记已删除。');
 }
 function noteCard(note){
   const box=el('article','journal-entry'+(note._isPublic?' public-entry':''));box.dataset.noteId=note.id;box.dataset.visibility=note._isPublic?'public':'private';box.dataset.noteKey=noteKey(note);
@@ -130,6 +186,7 @@ function renderJournalNav(n){
   });
 }
 function exportLocalJournal(){
+  if(!syncJournalFromStorage())return;
   const blob=new Blob([JSON.stringify({schema:'bible-scroll.notes.v1',notes:journal},null,2)],{type:'application/json'}),a=el('a');
   a.href=URL.createObjectURL(blob);a.download='圣经画卷-读经笔记.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast('已导出 '+journal.length+' 条本机笔记。');
@@ -142,8 +199,12 @@ $('note-import').onchange=async()=>{
     if(f.size>8*1024*1024)throw Error('备份文件过大');
     let j=JSON.parse(await f.text());
     if(j.schema!=='bible-scroll.notes.v1'||!Array.isArray(j.notes)||!j.notes.every(n=>n&&typeof n.id==='string'&&typeof n.body==='string'&&typeof n.quote==='string'&&typeof n.source==='string'&&typeof n.created==='string'&&typeof n.updated==='string'&&Number.isInteger(n.page)&&n.page>0&&n.body.length<=20000&&n.quote.length<=5000))throw Error('不是有效的笔记备份');
-    let previous=journal.slice(),map=new Map(journal.map(n=>[n.id,n]));j.notes.forEach(n=>{if(!map.has(n.id)||n.updated>map.get(n.id).updated)map.set(n.id,{...n,_isPublic:false})});journal=[...map.values()];
-    if(!persistJournal()){journal=previous;return}renderNav();if(data)render(false);toast('笔记备份已合并。')
+    const saved=await changeJournal(latest=>{
+      const map=new Map(latest.map(n=>[n.id,n]));
+      j.notes.forEach(n=>{if(!map.has(n.id)||n.updated>map.get(n.id).updated)map.set(n.id,{...n,_isPublic:false})});
+      return [...map.values()];
+    });
+    if(saved)toast('笔记备份已合并。')
   }catch(e){toast('导入失败：'+e.message)}finally{input.value=''}
 };
 document.addEventListener('contextmenu',event=>{
